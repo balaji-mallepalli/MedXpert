@@ -1,0 +1,131 @@
+import { z } from "zod";
+import { BLOOD_GROUPS, SPECIALIZATIONS } from "./constants";
+
+const name = z.string().trim().min(2, "Enter your full name").max(100);
+const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(120);
+const phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a phone number with 7 to 15 digits");
+const password = z
+  .string()
+  .min(8, "Use at least 8 characters")
+  .max(128)
+  .regex(/[A-Za-z]/, "Include at least one letter")
+  .regex(/[0-9]/, "Include at least one number");
+
+const passwordPair = { password, confirmPassword: z.string() };
+const passwordsMatch = <T extends { password: string; confirmPassword: string }>(d: T) => d.password === d.confirmPassword;
+const mismatch = { message: "Passwords don't match", path: ["confirmPassword"] };
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1, "Enter your password"),
+});
+
+const dob = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth")
+  .refine((v) => {
+    const d = new Date(v);
+    return d < new Date() && d > new Date("1900-01-01");
+  }, "Enter a real date of birth");
+
+export const patientSignupSchema = z
+  .object({
+    name,
+    email,
+    phone,
+    dateOfBirth: dob,
+    gender: z.enum(["MALE", "FEMALE", "OTHER"], { message: "Choose an option" }),
+    ...passwordPair,
+  })
+  .refine(passwordsMatch, mismatch);
+
+export const doctorSignupSchema = z
+  .object({
+    name,
+    email,
+    phone,
+    specialization: z.enum(SPECIALIZATIONS, { message: "Choose a specialization" }),
+    licenseNumber: z.string().trim().min(4, "Enter your registration number").max(50),
+    experienceYears: z.coerce.number({ message: "Enter a number" }).int().min(0).max(70),
+    ...passwordPair,
+  })
+  .refine(passwordsMatch, mismatch);
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => v || null);
+
+export const patientProfileSchema = z.object({
+  name,
+  phone,
+  dateOfBirth: dob,
+  gender: z.enum(["MALE", "FEMALE", "OTHER"]),
+  bloodGroup: z.union([z.enum(BLOOD_GROUPS), z.literal("")]).transform((v) => v || null),
+  allergies: optionalText(500),
+  conditions: optionalText(500),
+});
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 09:00");
+
+export const doctorProfileSchema = z
+  .object({
+    name,
+    phone,
+    specialization: z.enum(SPECIALIZATIONS),
+    experienceYears: z.coerce.number().int().min(0).max(70),
+    bio: optionalText(800),
+    consultationFee: z
+      .string()
+      .trim()
+      .transform((v) => (v === "" ? null : Number(v)))
+      .pipe(z.number().int().min(0).max(1_000_000).nullable()),
+    workDays: z.array(z.coerce.number().int().min(0).max(6)).min(1, "Pick at least one day"),
+    workStart: hhmm,
+    workEnd: hhmm,
+    slotMinutes: z.coerce.number().refine((n) => [15, 20, 30, 45, 60].includes(n), "Choose a slot length"),
+    acceptingNew: z.boolean(),
+  })
+  .refine((d) => d.workStart < d.workEnd, { message: "End time must be after start time", path: ["workEnd"] });
+
+export const bookingSchema = z.object({
+  doctorId: z.string().min(1),
+  startsAt: z.string().datetime({ offset: true }),
+  reason: optionalText(500),
+});
+
+export const prescriptionItemSchema = z
+  .object({
+    medication: z.string().trim().min(2, "Enter the medicine").max(120),
+    strength: optionalText(40),
+    morning: z.coerce.number().int().min(0).max(4),
+    afternoon: z.coerce.number().int().min(0).max(4),
+    night: z.coerce.number().int().min(0).max(4),
+    timing: z.enum(["BEFORE_FOOD", "AFTER_FOOD", "ANY"]),
+    durationDays: z.coerce.number().int().min(1, "At least 1 day").max(365),
+    instructions: optionalText(200),
+  })
+  .refine((i) => i.morning + i.afternoon + i.night > 0, { message: "Set at least one dose", path: ["morning"] });
+
+export const prescriptionSchema = z.object({
+  patientId: z.string().min(1),
+  appointmentId: z.string().optional().transform((v) => v || null),
+  diagnosis: optionalText(300),
+  advice: optionalText(1000),
+  items: z.array(prescriptionItemSchema).min(1, "Add at least one medicine").max(15),
+});
+
+/** First error message per field, for showing under inputs. */
+export function fieldErrors(error: z.ZodError) {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.join(".");
+    if (!out[key]) out[key] = issue.message;
+  }
+  return out;
+}

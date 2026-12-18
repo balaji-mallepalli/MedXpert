@@ -1,0 +1,86 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
+import type { ActionState } from "@/components/form";
+import { homeFor } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { createSession } from "@/lib/session";
+import { dateOnly } from "@/lib/time";
+import { doctorSignupSchema, fieldErrors, loginSchema, patientSignupSchema } from "@/lib/validation";
+
+// Compared against when the email doesn't exist, so response time doesn't reveal which emails are registered.
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
+
+function formValues(formData: FormData, keys: string[]) {
+  return Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
+}
+
+export async function login(_: ActionState, formData: FormData): Promise<ActionState> {
+  const values = formValues(formData, ["email"]);
+  const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const user = await db.user.findUnique({
+    where: { email: parsed.data.email },
+    select: { id: true, role: true, passwordHash: true },
+  });
+  const ok = await bcrypt.compare(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) return { error: "That email and password don't match an account.", values };
+
+  await createSession(user.id);
+  const next = String(formData.get("next") ?? "");
+  redirect(next.startsWith(homeFor(user.role)) ? next : homeFor(user.role));
+}
+
+export async function registerPatient(_: ActionState, formData: FormData): Promise<ActionState> {
+  const values = formValues(formData, ["name", "email", "phone", "dateOfBirth", "gender"]);
+  const parsed = patientSignupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  const d = parsed.data;
+
+  if (await db.user.findUnique({ where: { email: d.email }, select: { id: true } }))
+    return { fieldErrors: { email: "An account with this email already exists. Sign in instead." }, values };
+
+  const user = await db.user.create({
+    data: {
+      email: d.email,
+      name: d.name,
+      phone: d.phone,
+      role: "PATIENT",
+      passwordHash: await bcrypt.hash(d.password, 12),
+      patient: { create: { dateOfBirth: dateOnly(d.dateOfBirth), gender: d.gender } },
+    },
+    select: { id: true },
+  });
+  await createSession(user.id);
+  redirect("/patient");
+}
+
+export async function registerDoctor(_: ActionState, formData: FormData): Promise<ActionState> {
+  const values = formValues(formData, ["name", "email", "phone", "specialization", "licenseNumber", "experienceYears"]);
+  const parsed = doctorSignupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  const d = parsed.data;
+
+  if (await db.user.findUnique({ where: { email: d.email }, select: { id: true } }))
+    return { fieldErrors: { email: "An account with this email already exists. Sign in instead." }, values };
+  if (await db.doctor.findUnique({ where: { licenseNumber: d.licenseNumber }, select: { id: true } }))
+    return { fieldErrors: { licenseNumber: "This registration number is already linked to an account." }, values };
+
+  const user = await db.user.create({
+    data: {
+      email: d.email,
+      name: d.name,
+      phone: d.phone,
+      role: "DOCTOR",
+      passwordHash: await bcrypt.hash(d.password, 12),
+      doctor: {
+        create: { specialization: d.specialization, licenseNumber: d.licenseNumber, experienceYears: d.experienceYears },
+      },
+    },
+    select: { id: true },
+  });
+  await createSession(user.id);
+  redirect("/doctor/profile?welcome=1");
+}

@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/*
+  MedXpert tokens. Clinical paper and slate ink; teal marks actions and
+  "now"; red is reserved for emergencies. Radius grows with hierarchy:
+  controls 8px, panels 14px, the appointment slip 18px.
+*/
+@theme {
+  --color-paper: #f6f8f7;
+  --color-surface: #ffffff;
+  --color-ink: #14212b;
+  --color-ink-soft: #4a5a66;
+  --color-ink-faint: #74838d;
+  --color-line: #d5dedb;
+  --color-line-soft: #e6ecea;
+  --color-teal: #0e7c7b;
+  --color-teal-deep: #0a5f5e;
+  --color-teal-wash: #dcefec;
+  --color-alert: #b42318;
+  --color-alert-wash: #fdecea;
+  --color-amber: #8a5a00;
+  --color-amber-wash: #fbf1dc;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-slip: 18px;
+}
+
+@layer base {
+  fieldset { min-width: 0; }
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 2.5px solid var(--color-teal);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection { background: var(--color-teal-wash); }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.15rem;
+    border-radius: var(--radius-control);
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    transition: background-color 120ms, border-color 120ms, color 120ms;
+    cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--color-teal); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-teal-deep); }
+  .btn-outline { border: 1.5px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--color-ink-faint); }
+  .btn-danger { border: 1.5px solid #e9b4ae; background: var(--color-surface); color: var(--color-alert); }
+  .btn-danger:hover:not(:disabled) { background: var(--color-alert-wash); }
+  .btn-sm { min-height: 2.25rem; padding: 0 0.85rem; font-size: 0.875rem; }
+
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  .field:focus { outline: none; border-color: var(--color-teal); box-shadow: 0 0 0 3px var(--color-teal-wash); }
+  .field[aria-invalid="true"] { border-color: var(--color-alert); }
+  textarea.field { min-height: 6rem; resize: vertical; }
+
+  .label { display: block; margin-bottom: 0.35rem; font-weight: 700; font-size: 0.925rem; }
+  .hint { margin-top: 0.3rem; font-size: 0.85rem; color: var(--color-ink-soft); }
+  .error-text { margin-top: 0.3rem; font-size: 0.85rem; color: var(--color-alert); }
+
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+  }
+  .rows > * + * { border-top: 1px solid var(--color-line-soft); }
+
+  .link { color: var(--color-teal-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .link:hover { color: var(--color-ink); }
+
+  /* Assistant replies are Markdown rendered as HTML */
+  .prose-chat p + p, .prose-chat p + ul, .prose-chat ul + p { margin-top: 0.6rem; }
+  .prose-chat ul { list-style: disc; padding-left: 1.2rem; }
+  .prose-chat ol { list-style: decimal; padding-left: 1.2rem; }
+  .prose-chat li + li { margin-top: 0.2rem; }
+  .prose-chat strong { font-weight: 700; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

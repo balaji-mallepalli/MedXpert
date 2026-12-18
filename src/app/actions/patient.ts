@@ -1,0 +1,147 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { Prisma } from "@/generated/prisma/client";
+import type { ActionState } from "@/components/form";
+import { requirePatient } from "@/lib/auth";
+import { RECORD_TYPES } from "@/lib/constants";
+import { db } from "@/lib/db";
+import { getOpenSlots } from "@/lib/slots";
+import { ALLOWED_TYPES, MAX_BYTES, deleteFile, saveFile } from "@/lib/storage";
+import { dateOnly, fmt, isISODate } from "@/lib/time";
+import { bookingSchema, fieldErrors, patientProfileSchema } from "@/lib/validation";
+
+export async function bookAppointment(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requirePatient();
+  const parsed = bookingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose a doctor and a time first." };
+  const { doctorId, reason } = parsed.data;
+  const startsAt = new Date(parsed.data.startsAt);
+
+  // Re-derive the open slots on the server rather than trusting the client's choice.
+  const { doctor, slots } = await getOpenSlots(doctorId, fmt.iso(startsAt));
+  if (!doctor) return { error: "That doctor is no longer available." };
+  if (!slots.some((s) => s.getTime() === startsAt.getTime()))
+    return { error: "That time is no longer open. Pick another one." };
+
+  const clash = await db.appointment.findFirst({
+    where: { patientId: me.patientId, status: "SCHEDULED", startsAt },
+    select: { id: true },
+  });
+  if (clash) return { error: "You already have an appointment at that time." };
+
+  try {
+    await db.appointment.create({
+      data: {
+        patientId: me.patientId,
+        doctorId,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + doctor.slotMinutes * 60_000),
+        reason,
+      },
+    });
+  } catch (err) {
+    // The partial unique index catches two people booking the same slot at once.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")
+      return { error: "Someone booked that time a moment ago. Pick another one." };
+    throw err;
+  }
+
+  revalidatePath("/patient", "layout");
+  redirect("/patient/appointments?booked=1");
+}
+
+export async function cancelAppointment(formData: FormData) {
+  const me = await requirePatient();
+  const id = String(formData.get("appointmentId") ?? "");
+  await db.appointment.updateMany({
+    where: { id, patientId: me.patientId, status: "SCHEDULED", startsAt: { gt: new Date() } },
+    data: { status: "CANCELLED", cancelledAt: new Date() },
+  });
+  revalidatePath("/patient", "layout");
+}
+
+export async function uploadRecord(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requirePatient();
+  const file = formData.get("file");
+  const title = String(formData.get("title") ?? "").trim();
+  const type = String(formData.get("type") ?? "");
+  const recordDate = String(formData.get("recordDate") ?? "");
+  const description = String(formData.get("description") ?? "").trim() || null;
+  const values = { title, type, recordDate, description: description ?? "" };
+
+  const errors: Record<string, string> = {};
+  if (!(file instanceof File) || file.size === 0) errors.file = "Choose a file to upload";
+  else if (!ALLOWED_TYPES[file.type]) errors.file = "Upload a PDF, JPG, PNG or WebP file";
+  else if (file.size > MAX_BYTES) errors.file = "Files can be up to 4 MB";
+  if (title.length < 2 || title.length > 120) errors.title = "Give the record a short title";
+  if (!(type in RECORD_TYPES)) errors.type = "Choose a type";
+  if (!isISODate(recordDate) || new Date(recordDate) > new Date()) errors.recordDate = "Enter the date on the report";
+  if (Object.keys(errors).length) return { fieldErrors: errors, values };
+
+  const upload = file as File;
+  const storageKey = await saveFile(me.patientId, upload);
+  await db.medicalRecord.create({
+    data: {
+      patientId: me.patientId,
+      uploadedById: me.id,
+      type: type as keyof typeof RECORD_TYPES,
+      title,
+      description,
+      recordDate: dateOnly(recordDate),
+      storageKey,
+      fileName: upload.name.slice(0, 200),
+      mimeType: upload.type,
+      sizeBytes: upload.size,
+    },
+  });
+  revalidatePath("/patient", "layout");
+  return { success: `“${title}” was added to your records.` };
+}
+
+export async function deleteRecord(formData: FormData) {
+  const me = await requirePatient();
+  const id = String(formData.get("recordId") ?? "");
+  // Patients can remove what they uploaded; records added by a doctor stay.
+  const record = await db.medicalRecord.findFirst({
+    where: { id, patientId: me.patientId, uploadedById: me.id },
+    select: { id: true, storageKey: true },
+  });
+  if (!record) return;
+  await db.medicalRecord.delete({ where: { id: record.id } });
+  await deleteFile(record.storageKey);
+  revalidatePath("/patient", "layout");
+}
+
+export async function updatePatientProfile(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requirePatient();
+  const parsed = patientProfileSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const d = parsed.data;
+  await db.user.update({
+    where: { id: me.id },
+    data: {
+      name: d.name,
+      phone: d.phone,
+      patient: {
+        update: {
+          dateOfBirth: dateOnly(d.dateOfBirth),
+          gender: d.gender,
+          bloodGroup: d.bloodGroup,
+          allergies: d.allergies,
+          conditions: d.conditions,
+        },
+      },
+    },
+  });
+  revalidatePath("/patient", "layout");
+  return { success: "Profile saved." };
+}
+
+export async function deleteConversation(formData: FormData) {
+  const me = await requirePatient();
+  await db.aiConversation.deleteMany({ where: { id: String(formData.get("id") ?? ""), patientId: me.patientId } });
+  revalidatePath("/patient/assistant");
+  redirect("/patient/assistant");
+}

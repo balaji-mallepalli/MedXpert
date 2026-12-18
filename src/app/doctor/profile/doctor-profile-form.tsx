@@ -1,0 +1,95 @@
+"use client";
+
+import { updateDoctorProfile } from "@/app/actions/doctor";
+import { Field, FormAlert, Input, Select, SubmitButton, useEditAction } from "@/components/form";
+import { SPECIALIZATIONS } from "@/lib/constants";
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// Monday first, the way clinic rotas are usually written.
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+type Initial = {
+  name: string;
+  phone: string;
+  specialization: string;
+  experienceYears: string;
+  consultationFee: string;
+  bio: string;
+  workDays: number[];
+  workStart: string;
+  workEnd: string;
+  slotMinutes: string;
+  acceptingNew: boolean;
+};
+
+export function DoctorProfileForm({ email, timezone, initial }: { email: string; timezone: string; initial: Initial }) {
+  const [state, onSubmit, pending] = useEditAction(updateDoctorProfile);
+  const e = state.fieldErrors ?? {};
+
+  return (
+    <form onSubmit={onSubmit} className="max-w-3xl space-y-8" noValidate>
+      <section className="panel space-y-5 p-6 sm:p-7">
+        <h2 className="text-xl font-bold">Working hours</h2>
+        <fieldset>
+          <legend className="label">Days you see patients</legend>
+          <div className="flex flex-wrap gap-2">
+            {ORDER.map((n) => (
+              <label key={n} className="cursor-pointer">
+                <input type="checkbox" name="workDays" value={n} defaultChecked={initial.workDays.includes(n)} className="peer sr-only" />
+                <span className="inline-block w-14 rounded-[var(--radius-control)] border border-line py-2 text-center font-bold text-ink-soft peer-checked:border-teal peer-checked:bg-teal peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-teal">
+                  {DAYS[n]}
+                </span>
+              </label>
+            ))}
+          </div>
+          {e.workDays ? <p className="error-text">{e.workDays}</p> : null}
+        </fieldset>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Input label="Start" name="workStart" type="time" defaultValue={initial.workStart} state={state} />
+          <Input label="End" name="workEnd" type="time" defaultValue={initial.workEnd} state={state} />
+          <Select label="Appointment length" name="slotMinutes" defaultValue={initial.slotMinutes} state={state}>
+            {[15, 20, 30, 45, 60].map((m) => (
+              <option key={m} value={m}>
+                {m} minutes
+              </option>
+            ))}
+          </Select>
+        </div>
+        <p className="hint">Times are in {timezone.replace("_", " ")}. Existing bookings stay as they are if you change your hours.</p>
+        <label className="flex items-center gap-3">
+          <input type="checkbox" name="acceptingNew" defaultChecked={initial.acceptingNew} className="size-5 accent-[var(--color-teal)]" />
+          <span>
+            <span className="font-bold">Accept new bookings</span>
+            <span className="block text-[0.9rem] text-ink-soft">Turn off while you&apos;re away. Patients won&apos;t see you in the list.</span>
+          </span>
+        </label>
+      </section>
+
+      <section className="panel space-y-5 p-6 sm:p-7">
+        <h2 className="text-xl font-bold">Profile</h2>
+        <Input label="Full name" name="name" defaultValue={initial.name} state={state} />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Email" name="email" hint="Contact support to change your sign-in email.">
+            <input id="email" className="field bg-paper text-ink-soft" value={email} readOnly />
+          </Field>
+          <Input label="Phone" name="phone" type="tel" defaultValue={initial.phone} state={state} />
+        </div>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Select label="Specialization" name="specialization" defaultValue={initial.specialization} state={state}>
+            {SPECIALIZATIONS.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </Select>
+          <Input label="Years of experience" name="experienceYears" type="number" min={0} max={70} defaultValue={initial.experienceYears} state={state} />
+          <Input label="Consultation fee" name="consultationFee" type="number" min={0} defaultValue={initial.consultationFee} state={state} hint="Optional" />
+        </div>
+        <Field label="About you" name="bio" error={e.bio} hint="A sentence or two patients see when choosing a doctor.">
+          <textarea id="bio" name="bio" className="field" maxLength={800} defaultValue={initial.bio} />
+        </Field>
+      </section>
+
+      <FormAlert state={state} />
+      <SubmitButton pending="Saving…" busy={pending}>Save changes</SubmitButton>
+    </form>
+  );
+}

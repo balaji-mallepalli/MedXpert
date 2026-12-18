@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum RecordType {
+  LAB_REPORT
+  IMAGING
+  PRESCRIPTION
+  DISCHARGE_SUMMARY
+  OTHER
+}
+
+enum MealTiming {
+  BEFORE_FOOD
+  AFTER_FOOD
+  ANY
+}
+
+enum ChatRole {
+  USER
+  MODEL
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  phone        String
+  role         Role
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  patient      Patient?
+  doctor       Doctor?
+  uploads      MedicalRecord[] @relation("UploadedBy")
+}
+
+model Session {
+  id        String   @id // HMAC of the cookie token; the raw token is never stored
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Patient {
+  id            String           @id @default(cuid())
+  userId        String           @unique
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateOfBirth   DateTime         @db.Date
+  gender        Gender
+  bloodGroup    String?
+  allergies     String?
+  conditions    String?
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  records       MedicalRecord[]
+  conversations AiConversation[]
+  symptomChecks SymptomCheck[]
+}
+
+model Doctor {
+  id              String         @id @default(cuid())
+  userId          String         @unique
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization  String
+  licenseNumber   String         @unique
+  experienceYears Int
+  bio             String?
+  consultationFee Int? // in the clinic's currency, whole units
+  workDays        Int[]          @default([1, 2, 3, 4, 5]) // 0 = Sunday
+  workStart       String         @default("09:00") // HH:mm in CLINIC_TIMEZONE
+  workEnd         String         @default("17:00")
+  slotMinutes     Int            @default(30)
+  acceptingNew    Boolean        @default(true)
+  appointments    Appointment[]
+  prescriptions   Prescription[]
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  patientId     String
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String
+  doctor        Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startsAt      DateTime
+  endsAt        DateTime
+  status        AppointmentStatus @default(SCHEDULED)
+  reason        String?
+  doctorNotes   String?
+  cancelledAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  prescriptions Prescription[]
+
+  // A partial unique index (one SCHEDULED booking per doctor per start time)
+  // is added by hand in the init migration; Prisma can't express it here.
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+}
+
+model Prescription {
+  id            String             @id @default(cuid())
+  patientId     String
+  patient       Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String
+  doctor        Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment?       @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  diagnosis     String?
+  advice        String?
+  startDate     DateTime           @db.Date
+  endDate       DateTime           @db.Date // startDate + longest item duration
+  createdAt     DateTime           @default(now())
+  items         PrescriptionItem[]
+
+  @@index([patientId, endDate])
+}
+
+model PrescriptionItem {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medication     String
+  strength       String? // e.g. "500 mg"
+  morning        Int          @default(0) // doses at each time of day
+  afternoon      Int          @default(0)
+  night          Int          @default(0)
+  timing         MealTiming   @default(AFTER_FOOD)
+  durationDays   Int
+  instructions   String?
+  position       Int          @default(0)
+}
+
+model MedicalRecord {
+  id           String     @id @default(cuid())
+  patientId    String
+  patient      Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   User       @relation("UploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
+  type         RecordType
+  title        String
+  description  String?
+  recordDate   DateTime   @db.Date
+  storageKey   String // local path key or Vercel Blob pathname
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime   @default(now())
+
+  @@index([patientId, recordDate])
+}
+
+model AiConversation {
+  id        String      @id @default(cuid())
+  patientId String
+  patient   Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  title     String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  messages  AiMessage[]
+
+  @@index([patientId, updatedAt])
+}
+
+model AiMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           ChatRole
+  content        String
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model SymptomCheck {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  input     Json
+  result    Json
+  urgency   String
+  createdAt DateTime @default(now())
+
+  @@index([patientId, createdAt])
+}

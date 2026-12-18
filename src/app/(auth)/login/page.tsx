@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = { title: "Sign in" };
+
+export default function LoginPage() {
+  return (
+    <>
+      <h1 className="text-3xl font-bold">Sign in</h1>
+      <p className="mt-1 text-ink-soft">Patients and doctors sign in here.</p>
+      <div className="panel mt-7 p-6 sm:p-7">
+        <Suspense fallback={<div className="h-64" />}>
+          <LoginForm />
+        </Suspense>
+      </div>
+      <p className="mt-6 text-ink-soft">
+        New to MedXpert?{" "}
+        <Link href="/register/patient" className="link">
+          Create a patient account
+        </Link>{" "}
+        or{" "}
+        <Link href="/register/doctor" className="link">
+          join as a doctor
+        </Link>
+        .
+      </p>
+    </>
+  );
+}

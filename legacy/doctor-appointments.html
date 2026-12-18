@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Appointments - MedXpert</title>
+    <link rel="stylesheet" href="CSS/styles1.css">
+    <link rel="stylesheet" href="CSS/doctor-portal.css">
+    <link rel="stylesheet" href="CSS/doctor-dashboard.css">
+    <link rel="stylesheet" href="CSS/appointments.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <img src="992249.png" alt="MedXpert" class="logo-img">
+                <span>MedXpert</span>
+            </a>
+            <div class="nav-links">
+                <a href="doctor-appointments.html" class="active">Appointments</a>
+                <a href="doctor-prescriptions.html">Prescriptions</a>
+                <a href="patient-records.html">Patient Records</a>
+            </div>
+            <div class="user-menu">
+                <span id="doctorName"></span>
+                <a href="process/logout.php">
+                    <button class="sign-in-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        Sign Out
+                    </button>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="dashboard">
+        <div class="dashboard-container">
+            <div class="page-header">
+                <h2>Appointments Schedule</h2>
+            </div>
+
+            <div class="upcoming-appointments card">
+                <div class="section-header">
+                    <h3>Upcoming Appointments</h3>
+                </div>
+                <div class="appointments-list">
+                    <!-- Upcoming appointments will be loaded here -->
+                </div>
+            </div>
+
+            <div class="past-appointments card">
+                <div class="section-header">
+                    <h3>Past Appointments</h3>
+                    </div>
+                    <div class="appointments-list">
+                    <!-- Past appointments will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="JS/doctor-appointments.js"></script>
+</body>
+</html> 

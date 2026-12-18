@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointment Confirmation - Healthcare System</title>
+    <link rel="stylesheet" href="CSS/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="confirmation-card">
+            <div class="confirmation-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2>Appointment Booked Successfully!</h2>
+            <div class="confirmation-details">
+                <p>Your appointment has been confirmed. Here are the details:</p>
+                <div class="details-list">
+                    <div class="detail-item">
+                        <span class="label">Doctor:</span>
+                        <span class="value" id="doctorName"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Date:</span>
+                        <span class="value" id="appointmentDate"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Time:</span>
+                        <span class="value" id="appointmentTime"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="confirmation-actions">
+                <a href="appointments.html" class="primary-btn">
+                    <span class="button-text">View My Appointments</span>
+                </a>
+                <a href="patient-dashboard.html" class="secondary-btn">
+                    <span class="button-text">Back to Dashboard</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get appointment details from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        document.getElementById('doctorName').textContent = urlParams.get('doctor') || 'Not specified';
+        document.getElementById('appointmentDate').textContent = urlParams.get('date') || 'Not specified';
+        document.getElementById('appointmentTime').textContent = urlParams.get('time') || 'Not specified';
+    </script>
+</body>
+</html> 
