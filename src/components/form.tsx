@@ -50,13 +50,13 @@ export function SubmitButton({
 export function FormAlert({ state }: { state: ActionState }) {
   if (state.error)
     return (
-      <p role="alert" className="rounded-[var(--radius-control)] bg-alert-wash px-3.5 py-2.5 text-[0.925rem] text-alert">
+      <p role="alert" className="rounded-[var(--radius-control)] bg-alert-wash px-3.5 py-2.5 text-ui text-alert">
         {state.error}
       </p>
     );
   if (state.success)
     return (
-      <p role="status" className="rounded-[var(--radius-control)] bg-teal-wash px-3.5 py-2.5 text-[0.925rem] text-teal-deep">
+      <p role="status" className="rounded-[var(--radius-control)] bg-teal-wash px-3.5 py-2.5 text-ui text-teal-deep">
         {state.success}
       </p>
     );

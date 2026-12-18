@@ -58,7 +58,7 @@ async function Assistant({ searchParams }: { searchParams: PageProps<"/patient/a
         </Link>
         {conversations.length > 0 && (
           <nav aria-label="Past conversations" className="mt-5">
-            <p className="mb-2 font-bold">Past conversations</p>
+            <p className="mb-2 font-medium">Past conversations</p>
             <ul className="space-y-0.5">
               {conversations.map((conv) => (
                 <li key={conv.id}>
@@ -69,8 +69,8 @@ async function Assistant({ searchParams }: { searchParams: PageProps<"/patient/a
                       conv.id === current?.id ? "bg-teal-wash text-teal-deep" : "hover:bg-surface"
                     }`}
                   >
-                    <span className="line-clamp-1 text-[0.95rem] font-bold">{conv.title}</span>
-                    <span className="text-[0.8rem] text-ink-soft">{fmt.day(conv.updatedAt)}</span>
+                    <span className="line-clamp-1 text-ui font-medium">{conv.title}</span>
+                    <span className="text-meta text-ink-soft">{fmt.day(conv.updatedAt)}</span>
                   </Link>
                 </li>
               ))}

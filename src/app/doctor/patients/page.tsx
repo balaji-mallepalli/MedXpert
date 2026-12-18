@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Patients" };
 export default function PatientsPage({ searchParams }: PageProps<"/doctor/patients">) {
   return (
     <>
-      <PageHeader title="Patients" description="Everyone who has booked with you." />
+      <PageHeader title="Patients" description="Everyone who has booked with you" />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <PatientList searchParams={searchParams} />
       </Suspense>
@@ -57,12 +57,12 @@ async function PatientList({ searchParams }: { searchParams: PageProps<"/doctor/
       {patients.length ? (
         <div className="panel overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left">
-            <thead className="border-b border-line text-[0.875rem] text-ink-soft">
+            <thead className="border-b border-line text-meta text-ink-soft">
               <tr>
-                <th className="px-5 py-3 font-bold">Name</th>
-                <th className="px-5 py-3 font-bold">Age and sex</th>
-                <th className="px-5 py-3 font-bold">Last visit</th>
-                <th className="px-5 py-3 font-bold">Next visit</th>
+                <th className="px-5 py-3 font-medium">Name</th>
+                <th className="px-5 py-3 font-medium">Age and sex</th>
+                <th className="px-5 py-3 font-medium">Last visit</th>
+                <th className="px-5 py-3 font-medium">Next visit</th>
               </tr>
             </thead>
             <tbody className="rows">
@@ -72,10 +72,10 @@ async function PatientList({ searchParams }: { searchParams: PageProps<"/doctor/
                 return (
                   <tr key={p.id} className="hover:bg-paper">
                     <td className="px-5 py-3.5">
-                      <Link href={`/doctor/patients/${p.id}`} className="font-bold hover:text-teal-deep hover:underline">
+                      <Link href={`/doctor/patients/${p.id}`} className="font-medium hover:text-teal-deep hover:underline">
                         {p.user.name}
                       </Link>
-                      <span className="block text-[0.85rem] text-ink-soft">{p.user.phone}</span>
+                      <span className="block text-meta text-ink-soft">{p.user.phone}</span>
                     </td>
                     <td className="px-5 py-3.5 tnum">
                       {ageFrom(p.dateOfBirth)}, {p.gender.toLowerCase()}

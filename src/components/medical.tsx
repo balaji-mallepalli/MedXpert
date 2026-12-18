@@ -17,7 +17,7 @@ export function StatusPill({ status, startsAt }: { status: Status; startsAt: Dat
   const key = status === "SCHEDULED" && startsAt < new Date() ? "PAST" : status;
   const s = STATUS[key];
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[0.8rem] font-bold ${s.className}`}>{s.label}</span>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-meta font-medium ${s.className}`}>{s.label}</span>
   );
 }
 
@@ -44,9 +44,9 @@ export function AppointmentSlip({
     <article className="relative overflow-hidden rounded-[var(--radius-slip)] border border-teal/30 bg-surface">
       <div className="flex flex-col sm:flex-row">
         <div className="flex shrink-0 items-center gap-3 bg-teal px-5 py-4 text-white sm:w-36 sm:flex-col sm:items-start sm:justify-center sm:gap-0 sm:py-6">
-          <span className="text-[0.95rem] font-bold opacity-90">{fmt.weekday(startsAt)}</span>
-          <span className="font-display text-5xl leading-none font-bold tnum sm:mt-1">{fmt.dayNum(startsAt)}</span>
-          <span className="text-[0.95rem] font-bold opacity-90">{fmt.month(startsAt)}</span>
+          <span className="text-ui font-medium opacity-90">{fmt.weekday(startsAt)}</span>
+          <span className="font-display text-5xl leading-none font-semibold tnum sm:mt-1">{fmt.dayNum(startsAt)}</span>
+          <span className="text-ui font-medium opacity-90">{fmt.month(startsAt)}</span>
         </div>
         {/* perforation between the stub and the body */}
         <div aria-hidden className="hidden w-0 border-l-2 border-dashed border-teal/25 sm:block" />
@@ -56,10 +56,10 @@ export function AppointmentSlip({
             <span className="align-middle text-base font-normal whitespace-nowrap text-ink-faint">to {fmt.time(endsAt)}</span>
           </p>
           <div>
-            <p className="text-lg font-bold">{title}</p>
+            <p className="text-lg font-semibold">{title}</p>
             <p className="text-ink-soft">{subtitle}</p>
           </div>
-          {reason ? <p className="border-l-2 border-line pl-3 text-[0.95rem] text-ink-soft">{reason}</p> : null}
+          {reason ? <p className="border-l-2 border-line pl-3 text-ui text-ink-soft">{reason}</p> : null}
           {actions ? <div className="mt-1 flex flex-wrap gap-2">{actions}</div> : null}
         </div>
       </div>
@@ -92,10 +92,10 @@ export function DoseStrip({ dose, compact = false }: { dose: Dose; compact?: boo
           key={label}
           className={`flex flex-col items-center ${compact ? "px-2.5 py-1" : "px-3.5 py-2"} ${i ? "border-l border-line" : ""} ${n ? "bg-teal-wash" : "bg-surface"}`}
         >
-          <span className={`font-display font-bold tnum ${compact ? "text-lg" : "text-2xl"} leading-none ${n ? "text-teal-deep" : "text-ink-faint/50"}`}>
+          <span className={`font-display font-semibold tnum ${compact ? "text-lg" : "text-2xl"} leading-none ${n ? "text-teal-deep" : "text-ink-faint/50"}`}>
             {n}
           </span>
-          {!compact && <span className="mt-1 text-[0.72rem] text-ink-soft">{label}</span>}
+          {!compact && <span className="mt-1 text-caption text-ink-soft">{label}</span>}
         </div>
       ))}
     </div>
@@ -117,11 +117,11 @@ export function MedicineRow({
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5">
       <DoseStrip dose={item} />
       <div className="min-w-0 flex-1">
-        <p className="font-bold">
+        <p className="font-medium">
           {item.medication}
           {item.strength ? <span className="font-normal text-ink-soft"> {item.strength}</span> : null}
         </p>
-        <p className="text-[0.925rem] text-ink-soft">
+        <p className="text-ui text-ink-soft">
           {MEAL_TIMING[item.timing]}, for {item.durationDays} {item.durationDays === 1 ? "day" : "days"}
           {item.instructions ? `. ${item.instructions}` : ""}
         </p>
@@ -144,7 +144,7 @@ export function PageHeader({ title, description, action }: { title: string; desc
   return (
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-bold sm:text-[2.1rem]">{title}</h1>
+        <h1 className="text-3xl font-semibold sm:text-[2.1rem]">{title}</h1>
         {description ? <p className="mt-1 max-w-2xl text-ink-soft">{description}</p> : null}
       </div>
       {action}
@@ -155,9 +155,9 @@ export function PageHeader({ title, description, action }: { title: string; desc
 export function SectionHeading({ children, href, linkLabel }: { children: ReactNode; href?: string; linkLabel?: string }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-4">
-      <h2 className="text-xl font-bold">{children}</h2>
+      <h2 className="text-xl font-semibold">{children}</h2>
       {href ? (
-        <Link href={href} className="link text-[0.925rem]">
+        <Link href={href} className="link text-ui">
           {linkLabel}
         </Link>
       ) : null}

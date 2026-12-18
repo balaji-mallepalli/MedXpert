@@ -24,7 +24,7 @@ export function NavList({ items, pathname }: { items: NavItem[]; pathname: strin
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 whitespace-nowrap transition-colors ${
-                  active ? "bg-teal-wash font-bold text-teal-deep" : "text-ink-soft hover:bg-paper hover:text-ink"
+                  active ? "bg-teal-wash font-medium text-teal-deep" : "text-ink-soft hover:bg-paper hover:text-ink"
                 }`}
               >
                 <Icon size={19} />

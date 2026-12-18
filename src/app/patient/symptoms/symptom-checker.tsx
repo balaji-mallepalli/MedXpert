@@ -74,13 +74,13 @@ export function SymptomChecker() {
         {STEPS.map((label, i) => (
           <li key={label} className="flex items-center gap-2" aria-current={i === step ? "step" : undefined}>
             <span
-              className={`flex size-8 items-center justify-center rounded-full text-[0.9rem] font-bold tnum ${
+              className={`flex size-8 items-center justify-center rounded-full text-ui font-medium tnum ${
                 i < step ? "bg-teal text-white" : i === step ? "bg-ink text-white" : "border border-line bg-surface text-ink-faint"
               }`}
             >
               {i < step ? <Check size={16} /> : i + 1}
             </span>
-            <span className={`hidden sm:inline ${i === step ? "font-bold" : "text-ink-soft"}`}>{label}</span>
+            <span className={`hidden sm:inline ${i === step ? "font-medium" : "text-ink-soft"}`}>{label}</span>
           </li>
         ))}
       </ol>
@@ -114,8 +114,8 @@ export function SymptomChecker() {
                         setQuery("");
                       }}
                     >
-                      <span className="font-bold">{name}</span>
-                      <span className="block text-[0.85rem] text-ink-soft">{desc}</span>
+                      <span className="font-medium">{name}</span>
+                      <span className="block text-meta text-ink-soft">{desc}</span>
                     </button>
                   </li>
                 ))}
@@ -132,7 +132,7 @@ export function SymptomChecker() {
                     <button
                       type="button"
                       onClick={() => toggle(s)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-ink py-1.5 pr-2.5 pl-3.5 text-[0.9rem] font-bold text-white"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-ink py-1.5 pr-2.5 pl-3.5 text-ui font-medium text-white"
                       aria-label={`Remove ${s}`}
                     >
                       {s} <X size={15} />
@@ -152,8 +152,8 @@ export function SymptomChecker() {
                   role="tab"
                   aria-selected={g === group}
                   onClick={() => setGroup(g)}
-                  className={`-mb-px border-b-2 px-3 py-2 text-[0.95rem] ${
-                    g === group ? "border-teal font-bold text-teal-deep" : "border-transparent text-ink-soft hover:text-ink"
+                  className={`-mb-px border-b-2 px-3 py-2 text-ui ${
+                    g === group ? "border-teal font-medium text-teal-deep" : "border-transparent text-ink-soft hover:text-ink"
                   }`}
                 >
                   {g}
@@ -173,11 +173,11 @@ export function SymptomChecker() {
                       on ? "border-teal bg-teal-wash" : "border-line bg-surface hover:border-ink-faint"
                     }`}
                   >
-                    <span className="flex items-center justify-between gap-2 font-bold">
+                    <span className="flex items-center justify-between gap-2 font-medium">
                       {name}
                       {on ? <Check size={16} className="text-teal-deep" /> : null}
                     </span>
-                    <span className="block text-[0.85rem] text-ink-soft">{desc}</span>
+                    <span className="block text-meta text-ink-soft">{desc}</span>
                   </button>
                 );
               })}
@@ -208,8 +208,8 @@ export function SymptomChecker() {
               {Object.entries(DURATIONS).map(([value, label]) => (
                 <label
                   key={value}
-                  className={`cursor-pointer rounded-[var(--radius-control)] border px-3 py-2.5 text-center text-[0.95rem] ${
-                    duration === value ? "border-teal bg-teal-wash font-bold text-teal-deep" : "border-line hover:border-ink-faint"
+                  className={`cursor-pointer rounded-[var(--radius-control)] border px-3 py-2.5 text-center text-ui ${
+                    duration === value ? "border-teal bg-teal-wash font-medium text-teal-deep" : "border-line hover:border-ink-faint"
                   }`}
                 >
                   <input
@@ -240,7 +240,7 @@ export function SymptomChecker() {
                 onChange={(e) => setSeverity(Number(e.target.value))}
                 className="flex-1 accent-[var(--color-teal)]"
               />
-              <output htmlFor="severity" className="w-10 text-center font-display text-3xl font-bold tnum">
+              <output htmlFor="severity" className="w-10 text-center font-display text-3xl font-semibold tnum">
                 {severity}
               </output>
             </div>
@@ -254,8 +254,8 @@ export function SymptomChecker() {
                 return (
                   <label
                     key={c}
-                    className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[0.95rem] ${
-                      on ? "border-teal bg-teal-wash font-bold text-teal-deep" : "border-line hover:border-ink-faint"
+                    className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-ui ${
+                      on ? "border-teal bg-teal-wash font-medium text-teal-deep" : "border-line hover:border-ink-faint"
                     }`}
                   >
                     <input
@@ -291,7 +291,7 @@ export function SymptomChecker() {
       )}
 
       {stepError ? (
-        <p role="alert" className="error-text mt-5 text-[0.95rem]">
+        <p role="alert" className="error-text mt-5 text-ui">
           {stepError}
         </p>
       ) : null}
@@ -326,8 +326,8 @@ function Result({ response }: { response: Extract<SymptomResponse, { ok: true }>
         <div className="flex items-start gap-3">
           {result.urgency === "emergency" || result.urgency === "urgent" ? <Alert className="mt-1 shrink-0" size={24} /> : null}
           <div>
-            <h2 className="text-2xl font-bold">{copy.title}</h2>
-            <p className="mt-1 font-bold">{copy.action}</p>
+            <h2 className="text-2xl font-semibold">{copy.title}</h2>
+            <p className="mt-1 font-medium">{copy.action}</p>
           </div>
         </div>
         <p className="mt-4 text-ink">{result.summary}</p>
@@ -343,15 +343,15 @@ function Result({ response }: { response: Extract<SymptomResponse, { ok: true }>
 
       {result.possibleCauses.length > 0 && (
         <div className="panel p-6">
-          <h3 className="text-lg font-bold">What it might be</h3>
+          <h3 className="text-lg font-semibold">What it might be</h3>
           <ul className="mt-3 space-y-3">
             {result.possibleCauses.map((c) => (
               <li key={c.name}>
                 <p>
-                  <span className="font-bold">{c.name}</span>{" "}
-                  <span className="text-[0.85rem] text-ink-soft">({c.likelihood})</span>
+                  <span className="font-medium">{c.name}</span>{" "}
+                  <span className="text-meta text-ink-soft">({c.likelihood})</span>
                 </p>
-                <p className="text-[0.95rem] text-ink-soft">{c.explanation}</p>
+                <p className="text-ui text-ink-soft">{c.explanation}</p>
               </li>
             ))}
           </ul>
@@ -361,7 +361,7 @@ function Result({ response }: { response: Extract<SymptomResponse, { ok: true }>
       <div className="grid gap-5 md:grid-cols-2">
         {result.selfCare.length > 0 && (
           <div className="panel p-6">
-            <h3 className="text-lg font-bold">What you can do now</h3>
+            <h3 className="text-lg font-semibold">What you can do now</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5">
               {result.selfCare.map((s) => (
                 <li key={s}>{s}</li>
@@ -371,7 +371,7 @@ function Result({ response }: { response: Extract<SymptomResponse, { ok: true }>
         )}
         {result.seekCareIf.length > 0 && (
           <div className="panel p-6">
-            <h3 className="text-lg font-bold">Get help sooner if</h3>
+            <h3 className="text-lg font-semibold">Get help sooner if</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5">
               {result.seekCareIf.map((s) => (
                 <li key={s}>{s}</li>
@@ -381,7 +381,7 @@ function Result({ response }: { response: Extract<SymptomResponse, { ok: true }>
         )}
       </div>
 
-      <p className="text-[0.9rem] text-ink-soft">
+      <p className="text-ui text-ink-soft">
         {AI_DISCLAIMER}
         {response.source === "rules" ? " This guidance came from basic rules because the AI service wasn't available." : ""}
       </p>

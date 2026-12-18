@@ -17,10 +17,10 @@ export function PrescriptionCard({ p, active }: { p: PrescriptionView; active: b
     <article className={`panel overflow-hidden ${active ? "" : "opacity-85"}`}>
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line-soft bg-paper/60 px-5 py-3.5">
         <div>
-          <p className="font-bold">{p.heading}</p>
-          {p.diagnosis ? <p className="text-[0.925rem] text-ink-soft">For: {p.diagnosis}</p> : null}
+          <p className="font-medium">{p.heading}</p>
+          {p.diagnosis ? <p className="text-ui text-ink-soft">For: {p.diagnosis}</p> : null}
         </div>
-        <p className="text-[0.9rem] text-ink-soft tnum">
+        <p className="text-ui text-ink-soft tnum">
           {fmt.calendar(p.startDate)} to {fmt.calendar(p.endDate)}
         </p>
       </header>
@@ -30,8 +30,8 @@ export function PrescriptionCard({ p, active }: { p: PrescriptionView; active: b
         ))}
       </div>
       {p.advice ? (
-        <p className="border-t border-line-soft px-5 py-3.5 text-[0.95rem]">
-          <span className="font-bold">Advice: </span>
+        <p className="border-t border-line-soft px-5 py-3.5 text-ui">
+          <span className="font-medium">Advice: </span>
           {p.advice}
         </p>
       ) : null}

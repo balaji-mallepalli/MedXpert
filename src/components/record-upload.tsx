@@ -37,7 +37,7 @@ export function RecordUpload({
           required
           aria-invalid={Boolean(fileError)}
           aria-describedby={fileError ? "file-error" : "file-hint"}
-          className="field file:mr-3 file:rounded-md file:border-0 file:bg-teal-wash file:px-3 file:py-1.5 file:font-bold file:text-teal-deep"
+          className="field file:mr-3 file:rounded-md file:border-0 file:bg-teal-wash file:px-3 file:py-1.5 file:font-medium file:text-teal-deep"
         />
         {fileError ? (
           <p id="file-error" className="error-text">

@@ -12,11 +12,11 @@ export default function DoctorSignupPage() {
   return (
     <>
       <title>Join as a doctor | MedXpert</title>
-      <h1 className="text-3xl font-bold">Join as a doctor</h1>
-      <p className="mt-1 text-ink-soft">After signing up you&apos;ll set your working hours, then patients can book you.</p>
+      <h1 className="text-3xl font-semibold">Join as a doctor</h1>
+      <p className="mt-1 text-ink-soft">After signing up you&apos;ll set your working hours, then patients can book you</p>
       <form action={action} className="panel mt-7 space-y-5 p-6 sm:p-7" noValidate>
         <FormAlert state={state} />
-        <Input label="Full name" name="name" autoComplete="name" required state={state} hint="Without the “Dr.”; we add it." />
+        <Input label="Full name" name="name" autoComplete="name" required state={state} hint="Without the “Dr.”; we add it" />
         <Input label="Email" name="email" type="email" autoComplete="email" required state={state} />
         <Input label="Phone" name="phone" type="tel" autoComplete="tel" required state={state} />
         <Select label="Specialization" name="specialization" required state={state} defaultValue="">
@@ -38,7 +38,7 @@ export default function DoctorSignupPage() {
           autoComplete="new-password"
           required
           state={state}
-          hint="At least 8 characters, with a letter and a number."
+          hint="At least 8 characters, with a letter and a number"
         />
         <Input label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required state={state} />
         <SubmitButton pending="Creating account…" className="btn btn-primary w-full">

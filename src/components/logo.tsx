@@ -20,7 +20,7 @@ export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5 rounded-md">
       <LogoMark />
-      <span className="font-display text-xl font-bold tracking-tight">MedXpert</span>
+      <span className="font-display text-xl font-semibold tracking-tight">MedXpert</span>
     </Link>
   );
 }

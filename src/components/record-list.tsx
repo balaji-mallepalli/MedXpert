@@ -30,14 +30,14 @@ export function RecordList({
         <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
           <FileIcon className="shrink-0 text-ink-faint" />
           <div className="min-w-0 flex-1">
-            <a href={`/api/files/${r.id}`} target="_blank" rel="noopener" className="font-bold hover:text-teal-deep hover:underline">
+            <a href={`/api/files/${r.id}`} target="_blank" rel="noopener" className="font-medium hover:text-teal-deep hover:underline">
               {r.title}
             </a>
-            <p className="text-[0.9rem] text-ink-soft">
+            <p className="text-ui text-ink-soft">
               {RECORD_TYPES[r.type]}, {fmt.calendar(r.recordDate)}, {size(r.sizeBytes)}
               {r.uploadedBy.role === "DOCTOR" ? `, added by Dr. ${r.uploadedBy.name}` : ""}
             </p>
-            {r.description ? <p className="mt-1 text-[0.925rem]">{r.description}</p> : null}
+            {r.description ? <p className="mt-1 text-ui">{r.description}</p> : null}
           </div>
           <a href={`/api/files/${r.id}`} target="_blank" rel="noopener" className="btn btn-outline btn-sm">
             Open

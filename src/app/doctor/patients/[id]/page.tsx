@@ -63,7 +63,7 @@ async function Chart({ params, searchParams }: PageProps<"/doctor/patients/[id]"
   return (
     <>
       <header className="mb-8 border-b border-line pb-6">
-        <h1 className="text-3xl font-bold sm:text-[2.1rem]">{patient.user.name}</h1>
+        <h1 className="text-3xl font-semibold sm:text-[2.1rem]">{patient.user.name}</h1>
         <p className="mt-1 text-ink-soft">
           {ageFrom(patient.dateOfBirth)} years, {patient.gender.toLowerCase()}
           {patient.bloodGroup ? `, blood group ${patient.bloodGroup}` : ""}. Born {fmt.calendar(patient.dateOfBirth)}.
@@ -73,7 +73,7 @@ async function Chart({ params, searchParams }: PageProps<"/doctor/patients/[id]"
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <p
-            className={`flex items-start gap-2 rounded-[var(--radius-control)] px-3.5 py-2 text-[0.95rem] ${
+            className={`flex items-start gap-2 rounded-[var(--radius-control)] px-3.5 py-2 text-ui ${
               patient.allergies ? "bg-alert-wash text-alert" : "bg-line-soft text-ink-soft"
             }`}
           >
@@ -82,7 +82,7 @@ async function Chart({ params, searchParams }: PageProps<"/doctor/patients/[id]"
               <strong>Allergies:</strong> {patient.allergies ?? "none recorded"}
             </span>
           </p>
-          <p className="rounded-[var(--radius-control)] bg-line-soft px-3.5 py-2 text-[0.95rem] text-ink-soft">
+          <p className="rounded-[var(--radius-control)] bg-line-soft px-3.5 py-2 text-ui text-ink-soft">
             <strong className="text-ink">Conditions:</strong> {patient.conditions ?? "none recorded"}
           </p>
         </div>
@@ -93,14 +93,14 @@ async function Chart({ params, searchParams }: PageProps<"/doctor/patients/[id]"
           {visit ? (
             <section className="panel p-5 sm:p-6">
               <div className="mb-4 flex flex-wrap items-center gap-3">
-                <h2 className="text-xl font-bold">
+                <h2 className="text-xl font-semibold">
                   Visit on {fmt.day(visit.startsAt)}, {fmt.time(visit.startsAt)}
                 </h2>
                 <StatusPill status={visit.status} startsAt={visit.startsAt} />
               </div>
               {visit.reason ? (
                 <p className="mb-4">
-                  <span className="font-bold">Reason given: </span>
+                  <span className="font-medium">Reason given: </span>
                   {visit.reason}
                 </p>
               ) : null}

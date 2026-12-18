@@ -36,7 +36,7 @@ async function BookedNotice({ searchParams }: { searchParams: PageProps<"/patien
   const { booked } = await searchParams;
   if (!booked) return null;
   return (
-    <p role="status" className="mb-6 rounded-[var(--radius-control)] bg-teal-wash px-4 py-3 font-bold text-teal-deep">
+    <p role="status" className="mb-6 rounded-[var(--radius-control)] bg-teal-wash px-4 py-3 font-medium text-teal-deep">
       Appointment booked. You&apos;ll find it below.
     </p>
   );
@@ -102,19 +102,19 @@ function AppointmentRow({ a, children }: { a: Row; children?: React.ReactNode })
   return (
     <li className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
       <div className="w-14 shrink-0 text-center">
-        <p className="text-[0.8rem] font-bold text-ink-soft">{fmt.month(a.startsAt)}</p>
-        <p className="font-display text-3xl leading-none font-bold tnum">{fmt.dayNum(a.startsAt)}</p>
+        <p className="text-meta font-medium text-ink-soft">{fmt.month(a.startsAt)}</p>
+        <p className="font-display text-3xl leading-none font-semibold tnum">{fmt.dayNum(a.startsAt)}</p>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-bold">
+        <p className="font-medium">
           {fmt.time(a.startsAt)}, Dr. {a.doctor.user.name}
         </p>
-        <p className="text-[0.925rem] text-ink-soft">
+        <p className="text-ui text-ink-soft">
           {a.doctor.specialization}
           {a.reason ? `. ${a.reason}` : ""}
         </p>
         {a.doctorNotes && a.status === "COMPLETED" ? (
-          <p className="mt-1 text-[0.925rem]">Doctor&apos;s note: {a.doctorNotes}</p>
+          <p className="mt-1 text-ui">Doctor&apos;s note: {a.doctorNotes}</p>
         ) : null}
       </div>
       <StatusPill status={a.status} startsAt={a.startsAt} />

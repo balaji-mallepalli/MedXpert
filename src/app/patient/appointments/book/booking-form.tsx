@@ -74,7 +74,7 @@ export function BookingForm({
     return (
       <div className="panel p-8 text-center">
         <p className="font-display text-lg font-semibold">No doctors are taking bookings right now</p>
-        <p className="mt-1 text-ink-soft">Check back soon.</p>
+        <p className="mt-1 text-ink-soft">Check back soon</p>
       </div>
     );
 
@@ -84,7 +84,7 @@ export function BookingForm({
       <input type="hidden" name="startsAt" value={startsAt} />
 
       <fieldset>
-        <legend className="mb-3 font-display text-xl font-bold">Doctor</legend>
+        <legend className="mb-3 font-display text-xl font-semibold">Doctor</legend>
         <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by specialty">
           {["", ...specializations].map((s) => (
             <button
@@ -92,7 +92,7 @@ export function BookingForm({
               type="button"
               onClick={() => setFilter(s)}
               aria-pressed={filter === s}
-              className={`rounded-full border px-3.5 py-1.5 text-[0.9rem] font-bold transition-colors ${
+              className={`rounded-full border px-3.5 py-1.5 text-ui font-medium transition-colors ${
                 filter === s ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink-soft hover:border-ink-faint"
               }`}
             >
@@ -117,13 +117,13 @@ export function BookingForm({
                 className="mt-1.5 size-4 accent-[var(--color-teal)]"
               />
               <span className="min-w-0">
-                <span className="block font-bold">Dr. {d.name}</span>
-                <span className="block text-[0.925rem] text-ink-soft">
+                <span className="block font-medium">Dr. {d.name}</span>
+                <span className="block text-ui text-ink-soft">
                   {d.specialization}, {d.experienceYears} {d.experienceYears === 1 ? "year" : "years"} experience
                   {d.consultationFee != null ? `, fee ${d.consultationFee}` : ""}
                 </span>
-                <span className="mt-1 block text-[0.85rem] text-ink-faint">{d.hours}</span>
-                {d.bio ? <span className="mt-2 block text-[0.9rem] text-ink-soft">{d.bio}</span> : null}
+                <span className="mt-1 block text-meta text-ink-faint">{d.hours}</span>
+                {d.bio ? <span className="mt-2 block text-ui text-ink-soft">{d.bio}</span> : null}
               </span>
             </label>
           ))}
@@ -132,7 +132,7 @@ export function BookingForm({
 
       {doctor ? (
         <fieldset>
-          <legend className="mb-3 font-display text-xl font-bold">Day and time</legend>
+          <legend className="mb-3 font-display text-xl font-semibold">Day and time</legend>
           {workingDays.length ? (
             <>
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
@@ -142,7 +142,7 @@ export function BookingForm({
                     type="button"
                     onClick={() => chooseDay(d.iso)}
                     aria-pressed={date === d.iso}
-                    className={`shrink-0 rounded-[var(--radius-control)] border px-3.5 py-2 text-[0.925rem] font-bold tnum ${
+                    className={`shrink-0 rounded-[var(--radius-control)] border px-3.5 py-2 text-ui font-medium tnum ${
                       date === d.iso ? "border-ink bg-ink text-white" : "border-line bg-surface hover:border-ink-faint"
                     }`}
                   >
@@ -165,7 +165,7 @@ export function BookingForm({
                         type="button"
                         onClick={() => setStartsAt(s.iso)}
                         aria-pressed={startsAt === s.iso}
-                        className={`rounded-[var(--radius-control)] border py-2.5 font-bold tnum ${
+                        className={`rounded-[var(--radius-control)] border py-2.5 font-medium tnum ${
                           startsAt === s.iso
                             ? "border-teal bg-teal text-white"
                             : "border-line bg-surface hover:border-teal hover:text-teal-deep"
@@ -187,7 +187,7 @@ export function BookingForm({
       {doctor && startsAt ? (
         <fieldset className="panel max-w-2xl space-y-4 p-5 sm:p-6">
           <legend className="sr-only">Confirm</legend>
-          <p className="font-display text-xl font-bold">
+          <p className="font-display text-xl font-semibold">
             Dr. {doctor.name}, {days.find((d) => d.iso === date)?.label} at{" "}
             {slots?.find((s) => s.iso === startsAt)?.label}
           </p>

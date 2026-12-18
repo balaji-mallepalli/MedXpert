@@ -68,7 +68,7 @@ async function Lists() {
           <div className="space-y-6">
             {[...byDay].map(([day, list]) => (
               <div key={day}>
-                <h3 className="mb-2 font-bold text-ink-soft">{day}</h3>
+                <h3 className="mb-2 font-semibold text-ink-soft">{day}</h3>
                 <ul className="panel rows">
                   {list.map((a) => (
                     <DoctorAppointmentRow key={a.id} a={a} />

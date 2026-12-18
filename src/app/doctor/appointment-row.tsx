@@ -31,19 +31,19 @@ export function DoctorAppointmentRow({ a, showDate = false }: { a: DoctorAppoint
   return (
     <li className={`flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 ${inProgress ? "bg-teal-wash/50" : ""}`}>
       <div className="w-24 shrink-0">
-        <p className="font-display text-xl leading-tight font-bold tnum">{fmt.time(a.startsAt)}</p>
-        {showDate ? <p className="text-[0.85rem] text-ink-soft">{fmt.day(a.startsAt)}</p> : null}
-        {inProgress ? <p className="text-[0.85rem] font-bold text-teal-deep">Now</p> : null}
+        <p className="font-display text-xl leading-tight font-semibold tnum">{fmt.time(a.startsAt)}</p>
+        {showDate ? <p className="text-meta text-ink-soft">{fmt.day(a.startsAt)}</p> : null}
+        {inProgress ? <p className="text-meta font-medium text-teal-deep">Now</p> : null}
       </div>
       <div className="min-w-0 flex-1">
-        <Link href={`/doctor/patients/${a.patient.id}`} className="font-bold hover:text-teal-deep hover:underline">
+        <Link href={`/doctor/patients/${a.patient.id}`} className="font-medium hover:text-teal-deep hover:underline">
           {a.patient.user.name}
         </Link>
         <span className="text-ink-soft">
           , {ageFrom(a.patient.dateOfBirth)}, {a.patient.gender.toLowerCase()}
         </span>
-        {a.reason ? <p className="text-[0.925rem] text-ink-soft">{a.reason}</p> : null}
-        {a.patient.allergies ? <p className="text-[0.85rem] font-bold text-alert">Allergies: {a.patient.allergies}</p> : null}
+        {a.reason ? <p className="text-ui text-ink-soft">{a.reason}</p> : null}
+        {a.patient.allergies ? <p className="text-meta font-medium text-alert">Allergies: {a.patient.allergies}</p> : null}
       </div>
       <StatusPill status={a.status} startsAt={a.startsAt} />
       <div className="flex flex-wrap gap-2">

@@ -13,7 +13,7 @@ export default function PrescriptionsPage() {
     <>
       <PageHeader
         title="Prescriptions"
-        description="Each medicine shows how many doses to take in the morning, afternoon and at night."
+        description="Each medicine shows how many doses to take in the morning, afternoon and at night"
       />
       <Suspense fallback={<Skeleton className="h-80" />}>
         <Prescriptions />

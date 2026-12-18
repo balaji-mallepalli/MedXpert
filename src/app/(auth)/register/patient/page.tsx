@@ -11,8 +11,8 @@ export default function PatientSignupPage() {
   return (
     <>
       <title>Create a patient account | MedXpert</title>
-      <h1 className="text-3xl font-bold">Create a patient account</h1>
-      <p className="mt-1 text-ink-soft">You&apos;ll be able to book doctors as soon as you&apos;re in.</p>
+      <h1 className="text-3xl font-semibold">Create a patient account</h1>
+      <p className="mt-1 text-ink-soft">You&apos;ll be able to book doctors as soon as you&apos;re in</p>
       <form action={action} className="panel mt-7 space-y-5 p-6 sm:p-7" noValidate>
         <FormAlert state={state} />
         <Input label="Full name" name="name" autoComplete="name" required state={state} />
@@ -36,7 +36,7 @@ export default function PatientSignupPage() {
           autoComplete="new-password"
           required
           state={state}
-          hint="At least 8 characters, with a letter and a number."
+          hint="At least 8 characters, with a letter and a number"
         />
         <Input label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required state={state} />
         <SubmitButton pending="Creating account…" className="btn btn-primary w-full">

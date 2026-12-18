@@ -52,7 +52,7 @@ export default function Home() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:pt-16 xl:grid-cols-[1.05fr_1fr]">
           <div>
-            <h1 className="text-[2.6rem] leading-[1.05] font-bold sm:text-6xl">
+            <h1 className="text-[2.1rem] leading-[1.08] font-semibold sm:text-5xl lg:text-6xl">
               Your doctor visits, medicines and reports, kept together.
             </h1>
             <p className="mt-6 max-w-xl text-lg text-ink-soft">
@@ -99,7 +99,7 @@ export default function Home() {
 
         <section className="border-t border-line bg-surface">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
-            <h2 className="max-w-xl text-3xl font-bold">Everything from your visits, in one account</h2>
+            <h2 className="max-w-xl text-3xl font-semibold">Everything from your visits, in one account</h2>
             <ul className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2">
               {PATIENT_FEATURES.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="flex gap-4">
@@ -107,7 +107,7 @@ export default function Home() {
                     <Icon size={20} />
                   </span>
                   <div>
-                    <h3 className="text-lg font-bold">{title}</h3>
+                    <h3 className="text-lg font-semibold">{title}</h3>
                     <p className="mt-1 text-ink-soft">{text}</p>
                   </div>
                 </li>
@@ -119,7 +119,7 @@ export default function Home() {
         <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
           <div className="grid gap-8 rounded-[var(--radius-slip)] bg-ink px-7 py-10 text-white sm:px-10 md:grid-cols-[1.4fr_1fr] md:items-center">
             <div>
-              <h2 className="text-3xl font-bold">For doctors</h2>
+              <h2 className="text-3xl font-semibold">For doctors</h2>
               <p className="mt-3 max-w-xl text-white/80">
                 Set your hours once and patients book into them. Before each visit you can read the patient&apos;s
                 reports and past prescriptions, and after it write a prescription they can actually follow.
@@ -135,7 +135,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-5 py-8 text-[0.9rem] text-ink-soft sm:px-8">
+        <div className="mx-auto max-w-6xl px-5 py-8 text-ui text-ink-soft sm:px-8">
           <p className="max-w-3xl">
             MedXpert&apos;s symptom checker and assistant give general health information, not a diagnosis. In an
             emergency, call your local emergency number or go to the nearest emergency department.

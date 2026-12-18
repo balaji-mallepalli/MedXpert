@@ -40,8 +40,7 @@ async function Today() {
   return (
     <>
       <header className="mb-8">
-        <h1 className="text-3xl font-bold sm:text-[2.1rem]">Good {greeting(now)}, Dr. {me.name.split(" ")[0]}</h1>
-        <p className="mt-1 text-ink-soft">{fmt.long(now)}</p>
+        <h1 className="text-3xl font-semibold sm:text-[2.1rem]">{fmt.long(now)}</h1>
       </header>
 
       {!doctor.acceptingNew ? (
@@ -61,10 +60,10 @@ async function Today() {
           ["Your patients", patientCount, "in total"],
         ].map(([label, value, unit]) => (
           <div key={label} className="bg-surface px-5 py-4">
-            <dt className="text-[0.9rem] text-ink-soft">{label}</dt>
+            <dt className="text-ui text-ink-soft">{label}</dt>
             <dd className="mt-1">
-              <span className="font-display text-3xl font-bold tnum">{value}</span>{" "}
-              <span className="text-[0.9rem] text-ink-soft">{unit}</span>
+              <span className="font-display text-3xl font-semibold tnum">{value}</span>{" "}
+              <span className="text-ui text-ink-soft">{unit}</span>
             </dd>
           </div>
         ))}
@@ -95,9 +94,4 @@ async function Today() {
       )}
     </>
   );
-}
-
-function greeting(d: Date) {
-  const h = fmt.hour(d);
-  return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
 }

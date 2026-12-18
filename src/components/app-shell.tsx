@@ -10,8 +10,8 @@ async function UserCard() {
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="truncate font-bold">{user.role === "DOCTOR" ? `Dr. ${user.name}` : user.name}</p>
-        <p className="truncate text-[0.85rem] text-ink-soft">{user.email}</p>
+        <p className="truncate font-medium">{user.role === "DOCTOR" ? `Dr. ${user.name}` : user.name}</p>
+        <p className="truncate text-meta text-ink-soft">{user.email}</p>
       </div>
       <form method="post" action="/api/logout">
         <button type="submit" className="btn btn-outline btn-sm" aria-label="Sign out" title="Sign out">

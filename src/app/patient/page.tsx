@@ -18,46 +18,54 @@ export default function PatientHome() {
       <Suspense fallback={<div className="mb-8 h-16" />}>
         <Greeting />
       </Suspense>
-      <div className="grid gap-10 xl:grid-cols-[1.25fr_1fr]">
-        <section>
+      {/*
+        Mobile reads top to bottom: next visit, today's medicines, records, help.
+        On wide screens it's two rows of two, with the medicines in the wider
+        column so names and instructions fit on one or two lines.
+      */}
+      <div className="grid items-start gap-10 xl:grid-cols-[1fr_1.2fr]">
+        <section className="xl:col-start-1 xl:row-start-1">
           <SectionHeading href="/patient/appointments" linkLabel="All appointments">
             Next appointment
           </SectionHeading>
           <Suspense fallback={<Skeleton className="h-52" />}>
             <NextAppointment />
           </Suspense>
-
-          <div className="mt-10">
-            <SectionHeading href="/patient/records" linkLabel="All records">
-              Recent records
-            </SectionHeading>
-            <Suspense fallback={<Skeleton className="h-40" />}>
-              <RecentRecords />
-            </Suspense>
-          </div>
         </section>
 
-        <section>
+        <section className="xl:col-start-2 xl:row-start-1">
           <SectionHeading href="/patient/prescriptions" linkLabel="All prescriptions">
             Today&apos;s medicines
           </SectionHeading>
           <Suspense fallback={<Skeleton className="h-64" />}>
             <TodaysMedicines />
           </Suspense>
+        </section>
 
-          <div className="mt-10 grid gap-3">
-            <Link href="/patient/symptoms" className="panel flex items-center gap-4 p-4 hover:border-teal/50">
-              <Clipboard className="text-teal" />
+        <section className="xl:col-start-1 xl:row-start-2">
+          <SectionHeading href="/patient/records" linkLabel="All records">
+            Recent records
+          </SectionHeading>
+          <Suspense fallback={<Skeleton className="h-40" />}>
+            <RecentRecords />
+          </Suspense>
+        </section>
+
+        <section className="xl:col-start-2 xl:row-start-2">
+          <SectionHeading>Get help</SectionHeading>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Link href="/patient/symptoms" className="panel flex items-center gap-4 p-4 transition-colors hover:border-teal/50">
+              <Clipboard className="shrink-0 text-ink-soft" />
               <span>
-                <span className="block font-bold">Not feeling well?</span>
-                <span className="text-[0.925rem] text-ink-soft">Check your symptoms and see what to do next.</span>
+                <span className="block font-medium">Not feeling well?</span>
+                <span className="text-ui text-ink-soft">Check your symptoms and see what to do next</span>
               </span>
             </Link>
-            <Link href="/patient/assistant" className="panel flex items-center gap-4 p-4 hover:border-teal/50">
-              <Chat className="text-teal" />
+            <Link href="/patient/assistant" className="panel flex items-center gap-4 p-4 transition-colors hover:border-teal/50">
+              <Chat className="shrink-0 text-ink-soft" />
               <span>
-                <span className="block font-bold">Have a health question?</span>
-                <span className="text-[0.925rem] text-ink-soft">Ask the health assistant, any time.</span>
+                <span className="block font-medium">Have a health question?</span>
+                <span className="text-ui text-ink-soft">Ask the health assistant, any time</span>
               </span>
             </Link>
           </div>
@@ -68,11 +76,11 @@ export default function PatientHome() {
 }
 
 async function Greeting() {
-  const me = await requirePatient();
+  // Reading the session makes this render per request, so "today" is the real today.
+  await requirePatient();
   return (
     <header className="mb-8">
-      <h1 className="text-3xl font-bold sm:text-[2.1rem]">Hello, {me.name.split(" ")[0]}</h1>
-      <p className="mt-1 text-ink-soft">{fmt.long(new Date())}</p>
+      <h1 className="text-3xl font-semibold sm:text-[2.1rem]">{fmt.long(new Date())}</h1>
     </header>
   );
 }
@@ -177,8 +185,8 @@ async function RecentRecords() {
           <a href={`/api/files/${r.id}`} target="_blank" className="flex items-center gap-3 px-5 py-3.5 hover:bg-paper">
             <FileIcon className="shrink-0 text-ink-faint" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-bold">{r.title}</span>
-              <span className="text-[0.9rem] text-ink-soft">
+              <span className="block truncate font-medium">{r.title}</span>
+              <span className="text-ui text-ink-soft">
                 {RECORD_TYPES[r.type]}, {fmt.calendar(r.recordDate)}
               </span>
             </span>

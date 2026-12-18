@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Book a doctor" };
 export default function BookPage({ searchParams }: PageProps<"/patient/appointments/book">) {
   return (
     <>
-      <PageHeader title="Book a doctor" description="Choose a doctor, then pick one of their open times." />
+      <PageHeader title="Book a doctor" description="Choose a doctor, then pick one of their open times" />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Booking searchParams={searchParams} />
       </Suspense>

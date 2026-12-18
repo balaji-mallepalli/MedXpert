@@ -24,6 +24,14 @@
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
+  /* Small text scale. Everything below body size uses one of these three. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.35;
+  --text-meta: 0.85rem;
+  --text-meta--line-height: 1.45;
+  --text-ui: 0.95rem;
+  --text-ui--line-height: 1.5;
+
   --radius-control: 8px;
   --radius-panel: 14px;
   --radius-slip: 18px;
@@ -42,10 +50,12 @@
   }
   h1, h2, h3 {
     font-family: var(--font-display);
+    font-weight: 600;
     line-height: 1.15;
-    letter-spacing: -0.01em;
     text-wrap: balance;
   }
+  /* Tight tracking only where type is large enough to need it */
+  h1 { letter-spacing: -0.015em; }
   p { text-wrap: pretty; }
   :focus-visible {
     outline: 2.5px solid var(--color-teal);
@@ -65,8 +75,8 @@
     min-height: 2.75rem;
     padding: 0 1.15rem;
     border-radius: var(--radius-control);
-    font-weight: 700;
-    font-size: 0.95rem;
+    font-weight: 500;
+    font-size: var(--text-ui);
     white-space: nowrap;
     transition: background-color 120ms, border-color 120ms, color 120ms;
     cursor: pointer;
@@ -78,7 +88,7 @@
   .btn-outline:hover:not(:disabled) { border-color: var(--color-ink-faint); }
   .btn-danger { border: 1.5px solid #e9b4ae; background: var(--color-surface); color: var(--color-alert); }
   .btn-danger:hover:not(:disabled) { background: var(--color-alert-wash); }
-  .btn-sm { min-height: 2.25rem; padding: 0 0.85rem; font-size: 0.875rem; }
+  .btn-sm { min-height: 2.25rem; padding: 0 0.85rem; font-size: var(--text-meta); }
 
   .field {
     width: 100%;
@@ -93,9 +103,9 @@
   .field[aria-invalid="true"] { border-color: var(--color-alert); }
   textarea.field { min-height: 6rem; resize: vertical; }
 
-  .label { display: block; margin-bottom: 0.35rem; font-weight: 700; font-size: 0.925rem; }
-  .hint { margin-top: 0.3rem; font-size: 0.85rem; color: var(--color-ink-soft); }
-  .error-text { margin-top: 0.3rem; font-size: 0.85rem; color: var(--color-alert); }
+  .label { display: block; margin-bottom: 0.35rem; font-weight: 500; font-size: var(--text-ui); }
+  .hint { margin-top: 0.3rem; font-size: var(--text-meta); color: var(--color-ink-soft); }
+  .error-text { margin-top: 0.3rem; font-size: var(--text-meta); color: var(--color-alert); }
 
   .panel {
     background: var(--color-surface);
@@ -104,7 +114,7 @@
   }
   .rows > * + * { border-top: 1px solid var(--color-line-soft); }
 
-  .link { color: var(--color-teal-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .link { color: var(--color-teal-deep); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
   .link:hover { color: var(--color-ink); }
 
   /* Assistant replies are Markdown rendered as HTML */
@@ -112,7 +122,7 @@
   .prose-chat ul { list-style: disc; padding-left: 1.2rem; }
   .prose-chat ol { list-style: decimal; padding-left: 1.2rem; }
   .prose-chat li + li { margin-top: 0.2rem; }
-  .prose-chat strong { font-weight: 700; }
+  .prose-chat strong { font-weight: 600; }
 }
 
 @media (prefers-reduced-motion: reduce) {

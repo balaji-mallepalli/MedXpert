@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Hours and profile" };
 export default function DoctorProfilePage({ searchParams }: PageProps<"/doctor/profile">) {
   return (
     <>
-      <PageHeader title="Hours and profile" description="Patients see this when choosing a doctor, and can only book inside your hours." />
+      <PageHeader title="Hours and profile" description="Patients see this when choosing a doctor, and can only book inside your hours" />
       <Suspense fallback={<Skeleton className="h-[36rem] max-w-3xl" />}>
         <Profile searchParams={searchParams} />
       </Suspense>

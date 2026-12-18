@@ -84,8 +84,8 @@ export function Chat({
       <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6" aria-live="polite">
         {messages.length === 0 ? (
           <div className="py-6">
-            <p className="font-display text-2xl font-bold">Hi {firstName}, what&apos;s on your mind?</p>
-            <p className="mt-1 text-ink-soft">Ask about symptoms, medicines, test results or anything else about your health.</p>
+            <p className="font-display text-2xl font-semibold">Hi {firstName}, what&apos;s on your mind?</p>
+            <p className="mt-1 text-ink-soft">Ask about symptoms, medicines, test results or anything else about your health</p>
             {configured ? (
               <div className="mt-6 flex flex-col items-start gap-2">
                 {STARTERS.map((s) => (
@@ -93,7 +93,7 @@ export function Chat({
                     key={s}
                     type="button"
                     onClick={() => send(s)}
-                    className="rounded-[var(--radius-control)] border border-line px-3.5 py-2 text-left text-[0.95rem] hover:border-teal hover:text-teal-deep"
+                    className="rounded-[var(--radius-control)] border border-line px-3.5 py-2 text-left text-ui hover:border-teal hover:text-teal-deep"
                   >
                     {s}
                   </button>
@@ -135,7 +135,7 @@ export function Chat({
         }}
       >
         {error ? (
-          <p role="alert" className="mb-2 text-[0.925rem] text-alert">
+          <p role="alert" className="mb-2 text-ui text-alert">
             {error}
           </p>
         ) : null}

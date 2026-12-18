@@ -14,7 +14,7 @@ export function ProfileForm({ email, initial }: { email: string; initial: Initia
     <form onSubmit={onSubmit} className="panel max-w-2xl space-y-5 p-6 sm:p-7" noValidate>
       <Input label="Full name" name="name" autoComplete="name" defaultValue={initial.name} state={state} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Email" name="email" hint="Contact support to change your sign-in email.">
+        <Field label="Email" name="email" hint="Contact support to change your sign-in email">
           <input id="email" className="field bg-paper text-ink-soft" value={email} readOnly />
         </Field>
         <Input label="Phone" name="phone" type="tel" autoComplete="tel" defaultValue={initial.phone} state={state} />
@@ -36,7 +36,7 @@ export function ProfileForm({ email, initial }: { email: string; initial: Initia
       <Field label="Allergies" name="allergies" error={e.allergies} hint="Medicines, foods or anything else. Leave empty if none.">
         <textarea id="allergies" name="allergies" className="field" maxLength={500} defaultValue={initial.allergies} />
       </Field>
-      <Field label="Long-term conditions" name="conditions" error={e.conditions} hint="For example: type 2 diabetes, asthma.">
+      <Field label="Long-term conditions" name="conditions" error={e.conditions} hint="For example: type 2 diabetes, asthma">
         <textarea id="conditions" name="conditions" className="field" maxLength={500} defaultValue={initial.conditions} />
       </Field>
       <FormAlert state={state} />
