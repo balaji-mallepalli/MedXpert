@@ -6,8 +6,6 @@ A clinic portal for patients and doctors.
 
 **Doctors** see today's schedule, mark visits completed or no-show, keep visit notes, open a patient's chart (allergies first), write prescriptions, upload reports to a patient's file, and set their working days, hours and slot length.
 
-The original PHP/MySQL version is kept in `legacy/` for reference. It isn't used by the app.
-
 ## Stack
 
 - Next.js 16 (App Router, Cache Components) with React 19 and TypeScript

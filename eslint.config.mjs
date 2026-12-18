@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Runtime files a VS Code extension writes here; not part of the app.
+    ".github/modernize/**",
   ]),
 ]);
 
