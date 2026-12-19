@@ -140,7 +140,15 @@ export default function Home() {
             MedXpert&apos;s symptom checker and assistant give general health information, not a diagnosis. In an
             emergency, call your local emergency number or go to the nearest emergency department.
           </p>
-          <p className="mt-3">© {2026} MedXpert</p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+            <span>© {2026} MedXpert</span>
+            <Link href="/privacy" className="hover:text-ink">
+              Privacy policy
+            </Link>
+            <Link href="/terms" className="hover:text-ink">
+              Terms of use
+            </Link>
+          </p>
         </div>
       </footer>
     </div>

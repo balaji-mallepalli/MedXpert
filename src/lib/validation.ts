@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BLOOD_GROUPS, SPECIALIZATIONS } from "./constants";
+import { BLOOD_GROUPS, MEDICAL_COUNCILS, SPECIALIZATIONS } from "./constants";
 
 const name = z.string().trim().min(2, "Enter your full name").max(100);
 const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(120);
@@ -18,6 +18,20 @@ const passwordPair = { password, confirmPassword: z.string() };
 const passwordsMatch = <T extends { password: string; confirmPassword: string }>(d: T) => d.password === d.confirmPassword;
 const mismatch = { message: "Passwords don't match", path: ["confirmPassword"] };
 
+// Unchecked checkboxes aren't sent at all, so "missing" means "not agreed".
+const agreed = (message: string) => z.literal("on", { message });
+const acceptTerms = agreed("Agree to the terms and privacy policy to continue");
+
+export const registrationSchema = z.object({
+  licenseNumber: z.string().trim().min(4, "Enter your registration number").max(50),
+  registrationCouncil: z.enum(MEDICAL_COUNCILS, { message: "Choose the council you're registered with" }),
+  registrationYear: z.coerce
+    .number({ message: "Enter the year" })
+    .int("Enter the year")
+    .min(1950, "Enter the year you registered")
+    .refine((y) => y <= new Date().getFullYear(), "That year is in the future"),
+});
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "Enter your password"),
@@ -31,14 +45,22 @@ const dob = z
     return d < new Date() && d > new Date("1900-01-01");
   }, "Enter a real date of birth");
 
+/** Under the DPDP Act, children's data needs verified parental consent, which MedXpert doesn't support yet. */
+const adultDob = dob.refine((v) => {
+  const d = new Date(v); // "YYYY-MM-DD" parses as UTC midnight
+  return Date.UTC(d.getUTCFullYear() + 18, d.getUTCMonth(), d.getUTCDate()) <= Date.now();
+}, "You must be 18 or older to create an account");
+
 export const patientSignupSchema = z
   .object({
     name,
     email,
     phone,
-    dateOfBirth: dob,
+    dateOfBirth: adultDob,
     gender: z.enum(["MALE", "FEMALE", "OTHER"], { message: "Choose an option" }),
     ...passwordPair,
+    acceptTerms,
+    healthConsent: agreed("MedXpert can't store your health information without this"),
   })
   .refine(passwordsMatch, mismatch);
 
@@ -48,9 +70,10 @@ export const doctorSignupSchema = z
     email,
     phone,
     specialization: z.enum(SPECIALIZATIONS, { message: "Choose a specialization" }),
-    licenseNumber: z.string().trim().min(4, "Enter your registration number").max(50),
+    ...registrationSchema.shape,
     experienceYears: z.coerce.number({ message: "Enter a number" }).int().min(0).max(70),
     ...passwordPair,
+    acceptTerms,
   })
   .refine(passwordsMatch, mismatch);
 
@@ -129,3 +152,8 @@ export function fieldErrors(error: z.ZodError) {
   }
   return out;
 }
+
+export const rejectDoctorSchema = z.object({
+  doctorId: z.string().min(1),
+  note: z.string().trim().min(10, "Tell the doctor what to fix, in a sentence or two").max(500),
+});

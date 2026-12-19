@@ -13,6 +13,17 @@ const STATUS: Record<Status | "PAST", { label: string; className: string }> = {
   NO_SHOW: { label: "Missed", className: "bg-amber-wash text-amber" },
 };
 
+const VERIFICATION = {
+  PENDING: { label: "Being checked", className: "bg-amber-wash text-amber" },
+  APPROVED: { label: "Verified", className: "bg-teal-wash text-teal-deep" },
+  REJECTED: { label: "Not verified", className: "bg-alert-wash text-alert" },
+} as const;
+
+export function VerificationPill({ status }: { status: keyof typeof VERIFICATION }) {
+  const v = VERIFICATION[status];
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-meta font-medium ${v.className}`}>{v.label}</span>;
+}
+
 export function StatusPill({ status, startsAt }: { status: Status; startsAt: Date }) {
   const key = status === "SCHEDULED" && startsAt < new Date() ? "PAST" : status;
   const s = STATUS[key];

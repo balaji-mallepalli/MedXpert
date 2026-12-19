@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeader, Skeleton } from "@/components/medical";
+import { PageHeader, Skeleton, VerificationPill } from "@/components/medical";
 import { requireDoctor } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CLINIC_TZ } from "@/lib/time";
 import { DoctorProfileForm } from "./doctor-profile-form";
+import { RegistrationForm } from "./registration-form";
 
 export const metadata: Metadata = { title: "Hours and profile" };
 
@@ -27,9 +28,39 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/doctor/prof
     <>
       {welcome ? (
         <p role="status" className="mb-6 max-w-3xl rounded-[var(--radius-control)] bg-teal-wash px-4 py-3 text-teal-deep">
-          <strong>Welcome to MedXpert.</strong> Check your working hours below. Patients can book you as soon as you save.
+          <strong>Welcome to MedXpert.</strong> Set your working hours below while we check your registration.
         </p>
       ) : null}
+      <section id="registration" className="panel mb-8 max-w-3xl scroll-mt-8 p-6">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-xl font-semibold">Medical registration</h2>
+          <VerificationPill status={d.verification} />
+        </div>
+        {d.verification === "APPROVED" ? (
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <dt className="text-meta text-ink-soft">Council</dt>
+              <dd>{d.registrationCouncil ?? "Not given"}</dd>
+            </div>
+            <div>
+              <dt className="text-meta text-ink-soft">Registration number</dt>
+              <dd className="tnum">{d.licenseNumber}</dd>
+            </div>
+            <div>
+              <dt className="text-meta text-ink-soft">Year</dt>
+              <dd className="tnum">{d.registrationYear ?? "Not given"}</dd>
+            </div>
+          </dl>
+        ) : (
+          <RegistrationForm
+            initial={{
+              licenseNumber: d.licenseNumber,
+              registrationCouncil: d.registrationCouncil ?? "",
+              registrationYear: d.registrationYear == null ? "" : String(d.registrationYear),
+            }}
+          />
+        )}
+      </section>
       <DoctorProfileForm
         email={me.email}
         timezone={CLINIC_TZ}

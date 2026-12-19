@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/form";
 import { homeFor } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { CONSENT_VERSION } from "@/lib/constants";
+import { clearFailedLogins, clientIp, LOGIN_WINDOW_MINUTES, recordFailedLogin, tooManyFailedLogins } from "@/lib/rate-limit";
 import { createSession } from "@/lib/session";
 import { dateOnly } from "@/lib/time";
 import { doctorSignupSchema, fieldErrors, loginSchema, patientSignupSchema } from "@/lib/validation";
@@ -21,20 +23,30 @@ export async function login(_: ActionState, formData: FormData): Promise<ActionS
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
+  const { email, password } = parsed.data;
+  const ip = await clientIp();
+  // Same message whether or not the account exists, so it doesn't reveal who is registered.
+  if (await tooManyFailedLogins(email, ip))
+    return { error: `Too many sign-in attempts. Wait ${LOGIN_WINDOW_MINUTES} minutes, then try again.`, values };
+
   const user = await db.user.findUnique({
-    where: { email: parsed.data.email },
+    where: { email },
     select: { id: true, role: true, passwordHash: true },
   });
-  const ok = await bcrypt.compare(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !ok) return { error: "That email and password don't match an account.", values };
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) {
+    await recordFailedLogin(email, ip);
+    return { error: "That email and password don't match an account.", values };
+  }
 
+  await clearFailedLogins(email);
   await createSession(user.id);
   const next = String(formData.get("next") ?? "");
   redirect(next.startsWith(homeFor(user.role)) ? next : homeFor(user.role));
 }
 
 export async function registerPatient(_: ActionState, formData: FormData): Promise<ActionState> {
-  const values = formValues(formData, ["name", "email", "phone", "dateOfBirth", "gender"]);
+  const values = formValues(formData, ["name", "email", "phone", "dateOfBirth", "gender", "acceptTerms", "healthConsent"]);
   const parsed = patientSignupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
   const d = parsed.data;
@@ -49,6 +61,9 @@ export async function registerPatient(_: ActionState, formData: FormData): Promi
       phone: d.phone,
       role: "PATIENT",
       passwordHash: await bcrypt.hash(d.password, 12),
+      consentVersion: CONSENT_VERSION,
+      consentedAt: new Date(),
+      healthDataConsentAt: new Date(),
       patient: { create: { dateOfBirth: dateOnly(d.dateOfBirth), gender: d.gender } },
     },
     select: { id: true },
@@ -58,7 +73,17 @@ export async function registerPatient(_: ActionState, formData: FormData): Promi
 }
 
 export async function registerDoctor(_: ActionState, formData: FormData): Promise<ActionState> {
-  const values = formValues(formData, ["name", "email", "phone", "specialization", "licenseNumber", "experienceYears"]);
+  const values = formValues(formData, [
+    "name",
+    "email",
+    "phone",
+    "specialization",
+    "licenseNumber",
+    "registrationCouncil",
+    "registrationYear",
+    "experienceYears",
+    "acceptTerms",
+  ]);
   const parsed = doctorSignupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
   const d = parsed.data;
@@ -75,8 +100,17 @@ export async function registerDoctor(_: ActionState, formData: FormData): Promis
       phone: d.phone,
       role: "DOCTOR",
       passwordHash: await bcrypt.hash(d.password, 12),
+      consentVersion: CONSENT_VERSION,
+      consentedAt: new Date(),
+      // Starts PENDING: patients can't find or book this doctor until an admin approves.
       doctor: {
-        create: { specialization: d.specialization, licenseNumber: d.licenseNumber, experienceYears: d.experienceYears },
+        create: {
+          specialization: d.specialization,
+          licenseNumber: d.licenseNumber,
+          registrationCouncil: d.registrationCouncil,
+          registrationYear: d.registrationYear,
+          experienceYears: d.experienceYears,
+        },
       },
     },
     select: { id: true },

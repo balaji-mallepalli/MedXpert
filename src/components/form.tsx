@@ -89,6 +89,34 @@ export function Input({
   );
 }
 
+/** A checkbox the user must tick themselves, like consent. Stays ticked if the form comes back with errors. */
+export function Checkbox({ name, state, children }: { name: string; state: ActionState; children: ReactNode }) {
+  const error = state.fieldErrors?.[name];
+  const checked = state.values?.[name] === "on";
+  return (
+    <div>
+      <label htmlFor={name} className="flex cursor-pointer items-start gap-3 text-ui">
+        <input
+          id={name}
+          name={name}
+          type="checkbox"
+          defaultChecked={checked}
+          key={String(checked)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${name}-error` : undefined}
+          className="mt-0.5 size-5 shrink-0 accent-[var(--color-teal)]"
+        />
+        <span>{children}</span>
+      </label>
+      {error ? (
+        <p id={`${name}-error`} className="error-text">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function Select({
   label,
   name,

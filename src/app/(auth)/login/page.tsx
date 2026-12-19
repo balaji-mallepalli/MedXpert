@@ -5,11 +5,14 @@ import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <>
       <h1 className="text-3xl font-semibold">Sign in</h1>
       <p className="mt-1 text-ink-soft">Patients and doctors sign in here</p>
+      <Suspense fallback={null}>
+        <DeletedNotice searchParams={searchParams} />
+      </Suspense>
       <div className="panel mt-7 p-6 sm:p-7">
         <Suspense fallback={<div className="h-64" />}>
           <LoginForm />
@@ -27,5 +30,15 @@ export default function LoginPage() {
         .
       </p>
     </>
+  );
+}
+
+async function DeletedNotice({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const { deleted } = await searchParams;
+  if (deleted !== "1") return null;
+  return (
+    <p role="status" className="mt-5 rounded-[var(--radius-control)] bg-teal-wash px-4 py-3 text-teal-deep">
+      Your account and data have been deleted
+    </p>
   );
 }

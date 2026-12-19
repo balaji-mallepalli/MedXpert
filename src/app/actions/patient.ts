@@ -1,5 +1,6 @@
 "use server";
 
+import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
@@ -7,6 +8,7 @@ import type { ActionState } from "@/components/form";
 import { requirePatient } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { destroySession } from "@/lib/session";
 import { getOpenSlots } from "@/lib/slots";
 import { ALLOWED_TYPES, MAX_BYTES, deleteFile, saveFile } from "@/lib/storage";
 import { dateOnly, fmt, isISODate } from "@/lib/time";
@@ -144,4 +146,26 @@ export async function deleteConversation(formData: FormData) {
   await db.aiConversation.deleteMany({ where: { id: String(formData.get("id") ?? ""), patientId: me.patientId } });
   revalidatePath("/patient/assistant");
   redirect("/patient/assistant");
+}
+
+/**
+ * Deletes the patient's account and everything attached to it: profile,
+ * appointments, prescriptions, reports and their files, AI chats, symptom
+ * checks and the access log. Asks for the password again so a borrowed,
+ * signed-in phone can't do it.
+ */
+export async function deletePatientAccount(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requirePatient();
+  const password = String(formData.get("password") ?? "");
+  const user = await db.user.findUniqueOrThrow({ where: { id: me.id }, select: { passwordHash: true } });
+  if (!password || !(await bcrypt.compare(password, user.passwordHash)))
+    return { fieldErrors: { password: "That password isn't right" } };
+
+  const files = await db.medicalRecord.findMany({ where: { patientId: me.patientId }, select: { storageKey: true } });
+  // Database rows cascade from the user: patient, appointments, prescriptions, records, chats, logs, sessions.
+  await db.user.delete({ where: { id: me.id } });
+  // Files last: if one fails to delete, the account is still gone and nothing points at it.
+  await Promise.all(files.map((f) => deleteFile(f.storageKey).catch((e) => console.error("Couldn't delete file", f.storageKey, e))));
+  await destroySession();
+  redirect("/login?deleted=1");
 }

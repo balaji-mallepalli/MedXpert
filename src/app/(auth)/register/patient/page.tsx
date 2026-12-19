@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { registerPatient } from "@/app/actions/auth";
-import { FormAlert, Input, Select, SubmitButton, type ActionState } from "@/components/form";
+import { Checkbox, FormAlert, Input, Select, SubmitButton, type ActionState } from "@/components/form";
 
 export default function PatientSignupPage() {
   const [state, action] = useActionState<ActionState, FormData>(registerPatient, {});
@@ -39,6 +39,20 @@ export default function PatientSignupPage() {
           hint="At least 8 characters, with a letter and a number"
         />
         <Input label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required state={state} />
+        <Checkbox name="acceptTerms" state={state}>
+          I agree to the{" "}
+          <Link href="/terms" className="link" target="_blank">
+            terms of use
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="link" target="_blank">
+            privacy policy
+          </Link>
+        </Checkbox>
+        <Checkbox name="healthConsent" state={state}>
+          I consent to MedXpert storing my health information (appointments, prescriptions, reports and symptom checks) and
+          sharing it with the doctors I book, to provide this service. I can withdraw by deleting my account.
+        </Checkbox>
         <SubmitButton pending="Creating account…" className="btn btn-primary w-full">
           Create account
         </SubmitButton>

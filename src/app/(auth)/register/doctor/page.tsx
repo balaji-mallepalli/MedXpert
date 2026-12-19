@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { registerDoctor } from "@/app/actions/auth";
-import { FormAlert, Input, Select, SubmitButton, type ActionState } from "@/components/form";
-import { SPECIALIZATIONS } from "@/lib/constants";
+import { Checkbox, FormAlert, Input, Select, SubmitButton, type ActionState } from "@/components/form";
+import { MEDICAL_COUNCILS, SPECIALIZATIONS } from "@/lib/constants";
 
 export default function DoctorSignupPage() {
   const [state, action] = useActionState<ActionState, FormData>(registerDoctor, {});
@@ -13,7 +13,7 @@ export default function DoctorSignupPage() {
     <>
       <title>Join as a doctor | MedXpert</title>
       <h1 className="text-3xl font-semibold">Join as a doctor</h1>
-      <p className="mt-1 text-ink-soft">After signing up you&apos;ll set your working hours, then patients can book you</p>
+      <p className="mt-1 text-ink-soft">We check your registration with your medical council before patients can book you</p>
       <form action={action} className="panel mt-7 space-y-5 p-6 sm:p-7" noValidate>
         <FormAlert state={state} />
         <Input label="Full name" name="name" autoComplete="name" required state={state} hint="Without the “Dr.”; we add it" />
@@ -27,10 +27,33 @@ export default function DoctorSignupPage() {
             <option key={s}>{s}</option>
           ))}
         </Select>
-        <div className="grid gap-5 sm:grid-cols-[1.4fr_1fr]">
-          <Input label="Medical registration number" name="licenseNumber" required state={state} />
-          <Input label="Years of experience" name="experienceYears" type="number" min={0} max={70} inputMode="numeric" required state={state} />
-        </div>
+        <fieldset className="space-y-5">
+          <legend className="font-display text-lg font-semibold">Medical registration</legend>
+          <p className="-mt-3 text-meta text-ink-soft">
+            As shown on your registration certificate. We check it on the Indian Medical Register.
+          </p>
+          <Select label="Medical council" name="registrationCouncil" required state={state} defaultValue="">
+            <option value="" disabled>
+              Choose
+            </option>
+            {MEDICAL_COUNCILS.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+          <div className="grid gap-5 sm:grid-cols-[1.4fr_1fr]">
+            <Input label="Registration number" name="licenseNumber" required state={state} />
+            <Input
+              label="Year of registration"
+              name="registrationYear"
+              type="number"
+              min={1950}
+              inputMode="numeric"
+              required
+              state={state}
+            />
+          </div>
+        </fieldset>
+        <Input label="Years of experience" name="experienceYears" type="number" min={0} max={70} inputMode="numeric" required state={state} />
         <Input
           label="Password"
           name="password"
@@ -41,6 +64,16 @@ export default function DoctorSignupPage() {
           hint="At least 8 characters, with a letter and a number"
         />
         <Input label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required state={state} />
+        <Checkbox name="acceptTerms" state={state}>
+          I agree to the{" "}
+          <Link href="/terms" className="link" target="_blank">
+            terms of use
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="link" target="_blank">
+            privacy policy
+          </Link>
+        </Checkbox>
         <SubmitButton pending="Creating account…" className="btn btn-primary w-full">
           Create doctor account
         </SubmitButton>

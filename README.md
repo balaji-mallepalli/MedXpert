@@ -50,7 +50,7 @@ Open http://localhost:3000.
 
 ### Demo accounts
 
-The seed creates one patient, `priya.demo@medxpert.test`, and five doctors (`ananya`, `rohan`, `sara`, `vikram` and `meera`, each `.demo@medxpert.test`). Every demo account uses the password set in `prisma/seed.ts`.
+The seed creates one patient, `priya.demo@medxpert.test`, five verified doctors (`ananya`, `rohan`, `sara`, `vikram` and `meera`, each `.demo@medxpert.test`), and an admin, `admin.demo@medxpert.test`, who reviews doctor sign-ups at `/admin`. Every demo account uses the password set in `prisma/seed.ts`.
 
 The seed only runs against a localhost database, so demo accounts never reach production.
 
@@ -70,6 +70,8 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `GEMINI_MODEL` | Defaults to `gemini-3.8-flash`. |
 | `CLINIC_TIMEZONE` | The timezone appointment times are in, such as `Asia/Kolkata`. |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token. If empty, uploads are saved in `./storage`. |
+| `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS` | Who runs the service, named in the privacy policy and terms. |
+| `GRIEVANCE_OFFICER_NAME`, `CONTACT_EMAIL` | Required by India's DPDP Act. Until these are set, `/privacy` and `/terms` show a "not ready to publish" warning. They're read at build time, so redeploy after changing them. |
 
 ## Deploy (Vercel + Neon)
 
@@ -83,8 +85,17 @@ The seed only runs against a localhost database, so demo accounts never reach pr
    - `DIRECT_DATABASE_URL`: the direct string
    - `SESSION_SECRET`: a new random value (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`)
    - `GEMINI_API_KEY`, `GEMINI_MODEL` and `CLINIC_TIMEZONE`
+   - `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `GRIEVANCE_OFFICER_NAME` and `CONTACT_EMAIL`
 5. **File storage.** In the Vercel project, open Storage, create a Blob store with **private** access, and connect it to the project. That adds `BLOB_READ_WRITE_TOKEN`. Then redeploy.
-6. **Accounts.** Production starts empty. Doctors sign up at `/register/doctor` and set their hours; patients sign up at `/register/patient`.
+6. **Admin.** Production starts empty. Create the first admin, who approves doctors, from your machine with `DATABASE_URL` in `.env` pointing at Neon's direct string:
+   ```powershell
+   $env:ADMIN_PASSWORD = "a long passphrase"
+   npm run create-admin -- you@example.com "Your Name"
+   Remove-Item Env:ADMIN_PASSWORD
+   ```
+   Then point `.env` back at your local database.
+7. **Accounts.** Doctors sign up at `/register/doctor`. They can set their hours straight away, but patients can't find or book them until an admin approves them at `/admin` after checking the Indian Medical Register. Patients sign up at `/register/patient`.
+8. **Before real users.** Have a health-tech lawyer review `/privacy` and `/terms` (they're drafts), including how long records must be kept after a patient deletes their account.
 
 ## Scripts
 
@@ -96,7 +107,9 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `npm run db:migrate` | Create and apply a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Add demo data (localhost only) |
 | `npm run db:studio` | Browse the database |
+| `npm test` | Unit tests (slots, symptom safety rules, validation, sign-in limits) |
 | `npm run typecheck` / `npm run lint` | Checks |
+| `npm run create-admin -- <email> "<name>"` | Create an admin; password from `ADMIN_PASSWORD` |
 
 ## How it fits together
 
@@ -104,10 +117,14 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 - Changes go through server actions in `src/app/actions/`. Each one validates its input with zod (`src/lib/validation.ts`).
 - Slots come from each doctor's hours (`src/lib/time.ts`, `src/lib/slots.ts`). A partial unique index in the first migration stops two bookings of the same doctor at the same time.
 - Files are served only through `/api/files/[id]`. That route lets through the patient and doctors who have an appointment with them; everyone else gets a 404.
-- The symptom checker (`src/lib/symptoms.ts`) has a rule-based safety floor: red-flag symptoms are always marked as an emergency, whatever the AI says.
+- The symptom checker (`src/lib/symptoms.ts`) has a rule-based safety floor: red-flag symptoms are always marked as an emergency, whatever the AI says. Neither AI feature gives medicine doses or tells people to change prescriptions (`src/lib/gemini.ts`), and both give up after 30 seconds.
+- **Doctor verification.** New doctors start as pending. `src/lib/slots.ts` (`BOOKABLE_DOCTOR`) keeps unapproved doctors out of search and booking. Admins review them at `/admin`; admins can't see patient data.
+- **Sign-in limits.** 5 failed attempts per email, or 30 per network address, in 15 minutes locks sign-in for that email or address (`src/lib/rate-limit.ts`). Counts live in Postgres.
+- **Patients' rights.** Every time a doctor opens a chart or file it's logged (`src/lib/access-log.ts`) and shown on the patient's Records page. Patients can download everything as JSON (`/api/export`) and delete their account from Profile.
 
 ## Known limits
 
 - Uploads are capped at 4 MB (Vercel's request size limit for functions). Larger scans would need direct-to-Blob uploads from the browser.
-- There's no rate limit on sign-in attempts yet, no email verification, and no admin check that a doctor's license number is real.
+- No email verification or password reset yet (needs an email service such as Resend).
+- Doctors can't delete their own accounts yet, and there's no screen for it; it needs a database change for now. An admin can suspend a doctor from `/admin`.
 - No messaging between doctors and patients yet.

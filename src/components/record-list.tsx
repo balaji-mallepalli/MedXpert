@@ -10,7 +10,7 @@ type Record = {
   recordDate: Date;
   fileName: string;
   sizeBytes: number;
-  uploadedBy: { name: string; role: "PATIENT" | "DOCTOR" };
+  uploadedBy: { name: string; role: "PATIENT" | "DOCTOR" | "ADMIN" };
 };
 
 function size(bytes: number) {

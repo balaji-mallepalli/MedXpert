@@ -4,6 +4,7 @@ import { PageHeader, Skeleton } from "@/components/medical";
 import { requirePatient } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ProfileForm } from "./profile-form";
+import { YourData } from "./your-data";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -17,6 +18,7 @@ export default function ProfilePage() {
       <Suspense fallback={<Skeleton className="h-[32rem] max-w-2xl" />}>
         <Profile />
       </Suspense>
+      <YourData />
     </>
   );
 }

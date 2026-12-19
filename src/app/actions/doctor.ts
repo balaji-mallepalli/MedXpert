@@ -7,7 +7,7 @@ import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { ALLOWED_TYPES, MAX_BYTES, saveFile } from "@/lib/storage";
 import { dateOnly, isISODate, todayISO } from "@/lib/time";
-import { doctorProfileSchema, fieldErrors, prescriptionSchema } from "@/lib/validation";
+import { doctorProfileSchema, fieldErrors, prescriptionSchema, registrationSchema } from "@/lib/validation";
 
 export async function updateAppointmentStatus(formData: FormData) {
   const me = await requireDoctor();
@@ -151,4 +151,36 @@ export async function updateDoctorProfile(_: ActionState, formData: FormData): P
   });
   revalidatePath("/doctor", "layout");
   return { success: "Saved. Patients see your new hours when they book." };
+}
+
+/** Correct registration details after a rejection (or before review). Sends the profile back for review. */
+export async function updateRegistration(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireDoctor();
+  const values = Object.fromEntries(
+    ["licenseNumber", "registrationCouncil", "registrationYear"].map((k) => [k, String(formData.get(k) ?? "")]),
+  );
+  if (me.verification === "APPROVED")
+    return { error: "Your registration is already verified. Contact support to change it.", values };
+
+  const parsed = registrationSchema.safeParse(values);
+  if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error), values };
+  const taken = await db.doctor.findFirst({
+    where: { licenseNumber: parsed.data.licenseNumber, NOT: { id: me.doctorId } },
+    select: { id: true },
+  });
+  if (taken) return { fieldErrors: { licenseNumber: "This registration number is already linked to another account." }, values };
+
+  await db.doctor.update({
+    where: { id: me.doctorId },
+    data: {
+      ...parsed.data,
+      verification: "PENDING",
+      verificationNote: null,
+      submittedAt: new Date(),
+      reviewedAt: null,
+      reviewedById: null,
+    },
+  });
+  revalidatePath("/doctor", "layout");
+  return { success: "Sent for review. We'll check your registration again.", values };
 }

@@ -20,15 +20,15 @@ export const getCurrentUser = cache(async () => {
       phone: true,
       role: true,
       patient: { select: { id: true } },
-      doctor: { select: { id: true } },
+      doctor: { select: { id: true, verification: true } },
     },
   });
 });
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
-export function homeFor(role: "PATIENT" | "DOCTOR") {
-  return role === "DOCTOR" ? "/doctor" : "/patient";
+export function homeFor(role: "PATIENT" | "DOCTOR" | "ADMIN") {
+  return role === "ADMIN" ? "/admin" : role === "DOCTOR" ? "/doctor" : "/patient";
 }
 
 export async function requirePatient() {
@@ -42,7 +42,15 @@ export async function requireDoctor() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "DOCTOR" || !user.doctor) redirect(homeFor(user.role));
-  return { ...user, doctorId: user.doctor.id };
+  return { ...user, doctorId: user.doctor.id, verification: user.doctor.verification };
+}
+
+/** Admins review doctor registrations. They have no access to patient data. */
+export async function requireAdmin() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "ADMIN") redirect(homeFor(user.role));
+  return user;
 }
 
 /** A doctor may see a patient's chart once that patient has booked with them. */

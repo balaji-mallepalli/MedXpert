@@ -2,12 +2,15 @@ import "server-only";
 import { db } from "./db";
 import { clinicInstant, openSlots } from "./time";
 
+/** Patients can only find and book doctors an admin has approved and who are taking bookings. */
+export const BOOKABLE_DOCTOR = { acceptingNew: true, verification: "APPROVED" } as const;
+
 export async function getOpenSlots(doctorId: string, dateISO: string) {
-  const doctor = await db.doctor.findUnique({
-    where: { id: doctorId },
-    select: { workDays: true, workStart: true, workEnd: true, slotMinutes: true, acceptingNew: true },
+  const doctor = await db.doctor.findFirst({
+    where: { id: doctorId, ...BOOKABLE_DOCTOR },
+    select: { workDays: true, workStart: true, workEnd: true, slotMinutes: true },
   });
-  if (!doctor || !doctor.acceptingNew) return { doctor, slots: [] as Date[] };
+  if (!doctor) return { doctor, slots: [] as Date[] };
 
   const dayStart = clinicInstant(dateISO, "00:00");
   const dayEnd = new Date(dayStart.getTime() + 86_400_000);

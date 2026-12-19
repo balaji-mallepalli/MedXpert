@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { uploadRecordForPatient } from "@/app/actions/doctor";
 import { Alert } from "@/components/icons";
@@ -8,6 +9,7 @@ import { PrescriptionCard } from "@/components/prescription-card";
 import { RecordList } from "@/components/record-list";
 import { RecordUpload } from "@/components/record-upload";
 import { doctorCanSeePatient, requireDoctor } from "@/lib/auth";
+import { logAccess } from "@/lib/access-log";
 import { db } from "@/lib/db";
 import { ageFrom, dateOnly, fmt, todayISO } from "@/lib/time";
 import { PrescriptionForm } from "./prescription-form";
@@ -48,6 +50,8 @@ async function Chart({ params, searchParams }: PageProps<"/doctor/patients/[id]"
     },
   });
   if (!patient) notFound();
+  // After the response, so logging never slows the chart down.
+  after(() => logAccess({ patientId: id, actorId: me.id, actorName: `Dr. ${me.name}`, action: "VIEW_CHART" }));
 
   const now = new Date();
   // The visit in focus: the one linked from the schedule, else today's or the most recent started one.

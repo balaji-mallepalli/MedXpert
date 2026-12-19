@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import type { NavItem } from "@/components/nav-links";
+import { VerificationNotice } from "@/components/verification-notice";
 
 const NAV: NavItem[] = [
   { href: "/doctor", label: "Today", icon: "Home", exact: true },
@@ -11,6 +13,9 @@ const NAV: NavItem[] = [
 export default function DoctorLayout({ children }: LayoutProps<"/doctor">) {
   return (
     <AppShell nav={NAV} home="/doctor">
+      <Suspense fallback={null}>
+        <VerificationNotice />
+      </Suspense>
       {children}
     </AppShell>
   );

@@ -7,7 +7,7 @@ import { RecordList } from "@/components/record-list";
 import { RecordUpload } from "@/components/record-upload";
 import { requirePatient } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { todayISO } from "@/lib/time";
+import { fmt, todayISO } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Records" };
 
@@ -24,6 +24,13 @@ export default function RecordsPage() {
           <Suspense fallback={<Skeleton className="h-72" />}>
             <Records />
           </Suspense>
+
+          <div className="mt-10">
+            <SectionHeading>Who has opened your records</SectionHeading>
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <AccessHistory />
+            </Suspense>
+          </div>
         </section>
         <section>
           <SectionHeading>Add a record</SectionHeading>
@@ -70,5 +77,35 @@ async function Records() {
         ) : null
       }
     />
+  );
+}
+
+async function AccessHistory() {
+  const me = await requirePatient();
+  const entries = await db.accessLog.findMany({
+    where: { patientId: me.patientId },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+  });
+  if (!entries.length)
+    return (
+      <div className="panel">
+        <EmptyState title="No one yet">When a doctor opens your chart or one of your reports, it shows up here.</EmptyState>
+      </div>
+    );
+  return (
+    <ul className="panel rows px-5">
+      {entries.map((e) => (
+        <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+          <span>
+            <span className="font-medium">{e.actorName}</span>{" "}
+            {e.action === "VIEW_CHART" ? "opened your chart" : <>opened &ldquo;{e.recordTitle}&rdquo;</>}
+          </span>
+          <span className="text-meta text-ink-soft tnum">
+            {fmt.day(e.createdAt)}, {fmt.time(e.createdAt)}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

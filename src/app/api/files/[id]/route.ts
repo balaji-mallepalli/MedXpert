@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { doctorCanSeePatient, getCurrentUser } from "@/lib/auth";
+import { logAccess } from "@/lib/access-log";
 import { db } from "@/lib/db";
 import { readFileStream } from "@/lib/storage";
 
@@ -11,7 +12,7 @@ export async function GET(_: Request, ctx: RouteContext<"/api/files/[id]">) {
   const { id } = await ctx.params;
   const record = await db.medicalRecord.findUnique({
     where: { id },
-    select: { patientId: true, storageKey: true, fileName: true, mimeType: true },
+    select: { patientId: true, title: true, storageKey: true, fileName: true, mimeType: true },
   });
   if (!record) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -23,6 +24,18 @@ export async function GET(_: Request, ctx: RouteContext<"/api/files/[id]">) {
 
   const stream = await readFileStream(record.storageKey);
   if (!stream) return NextResponse.json({ error: "File is missing from storage" }, { status: 404 });
+
+  if (user.role === "DOCTOR") {
+    after(() =>
+      logAccess({
+        patientId: record.patientId,
+        actorId: user.id,
+        actorName: `Dr. ${user.name}`,
+        action: "OPEN_RECORD",
+        recordTitle: record.title,
+      }),
+    );
+  }
 
   return new Response(stream, {
     headers: {

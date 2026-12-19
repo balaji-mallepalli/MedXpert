@@ -10,6 +10,18 @@ datasource db {
 enum Role {
   PATIENT
   DOCTOR
+  ADMIN // reviews doctor registrations; never sees patient data
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AccessAction {
+  VIEW_CHART
+  OPEN_RECORD
 }
 
 enum Gender {
@@ -45,18 +57,25 @@ enum ChatRole {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  phone        String
-  role         Role
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  sessions     Session[]
-  patient      Patient?
-  doctor       Doctor?
-  uploads      MedicalRecord[] @relation("UploadedBy")
+  id                  String          @id @default(cuid())
+  email               String          @unique
+  passwordHash        String
+  name                String
+  phone               String
+  role                Role
+  // Which version of the terms and privacy policy they agreed to, and when
+  consentVersion      String?
+  consentedAt         DateTime?
+  // Patients only: separate, explicit consent to process health information
+  healthDataConsentAt DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  sessions            Session[]
+  patient             Patient?
+  doctor              Doctor?
+  uploads             MedicalRecord[] @relation("UploadedBy")
+  reviewed            Doctor[]        @relation("ReviewedBy")
+  accessLogs          AccessLog[]     @relation("Actor")
 }
 
 model Session {
@@ -83,24 +102,36 @@ model Patient {
   records       MedicalRecord[]
   conversations AiConversation[]
   symptomChecks SymptomCheck[]
+  accessLogs    AccessLog[]
 }
 
 model Doctor {
-  id              String         @id @default(cuid())
-  userId          String         @unique
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  specialization  String
-  licenseNumber   String         @unique
-  experienceYears Int
-  bio             String?
-  consultationFee Int? // in the clinic's currency, whole units
-  workDays        Int[]          @default([1, 2, 3, 4, 5]) // 0 = Sunday
-  workStart       String         @default("09:00") // HH:mm in CLINIC_TIMEZONE
-  workEnd         String         @default("17:00")
-  slotMinutes     Int            @default(30)
-  acceptingNew    Boolean        @default(true)
-  appointments    Appointment[]
-  prescriptions   Prescription[]
+  id                  String             @id @default(cuid())
+  userId              String             @unique
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization      String
+  licenseNumber       String             @unique
+  // Checked by an admin against the national medical register before patients can book
+  registrationCouncil String?
+  registrationYear    Int?
+  verification        VerificationStatus @default(PENDING)
+  verificationNote    String? // reason shown to the doctor when rejected
+  submittedAt         DateTime           @default(now())
+  reviewedAt          DateTime?
+  reviewedById        String?
+  reviewedBy          User?              @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  experienceYears     Int
+  bio                 String?
+  consultationFee     Int? // in the clinic's currency, whole units
+  workDays            Int[]              @default([1, 2, 3, 4, 5]) // 0 = Sunday
+  workStart           String             @default("09:00") // HH:mm in CLINIC_TIMEZONE
+  workEnd             String             @default("17:00")
+  slotMinutes         Int                @default(30)
+  acceptingNew        Boolean            @default(true)
+  appointments        Appointment[]
+  prescriptions       Prescription[]
+
+  @@index([verification, submittedAt])
 }
 
 model Appointment {
@@ -210,4 +241,32 @@ model SymptomCheck {
   createdAt DateTime @default(now())
 
   @@index([patientId, createdAt])
+}
+
+/**
+ * Every time someone other than the patient opens their chart or a file. Patients can see this list.
+ */
+model AccessLog {
+  id          String       @id @default(cuid())
+  patientId   String
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  actorId     String?
+  actor       User?        @relation("Actor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName   String // kept even if the actor's account is later removed
+  action      AccessAction
+  recordTitle String?
+  createdAt   DateTime     @default(now())
+
+  @@index([patientId, createdAt])
+}
+
+/**
+ * Failed sign-ins, keyed by "email:<address>" or "ip:<address>", for rate limiting.
+ */
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }

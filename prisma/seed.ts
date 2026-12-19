@@ -4,7 +4,8 @@
  *
  * Every demo account uses the password below. Sign in with:
  *   patient: priya.demo@medxpert.test
- *   doctors: ananya.demo@medxpert.test, rohan.demo@medxpert.test, ...
+ *   doctors: ananya.demo@medxpert.test, rohan.demo@medxpert.test, ... (already verified)
+ *   admin:   admin.demo@medxpert.test (reviews doctor sign-ups)
  *
  * Refuses to run against a non-local database unless SEED_ALLOW_REMOTE=1.
  */
@@ -22,6 +23,7 @@ if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url) && process.env.SEED_ALLOW_REMOTE 
 }
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+const CONSENT = { consentVersion: "2026-12-18", consentedAt: new Date() };
 
 const DOCTORS = [
   { name: "Ananya Rao", email: "ananya.demo@medxpert.test", specialization: "General Medicine", years: 12, fee: 500,
@@ -56,6 +58,12 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
   const doctors = [];
+  const admin = await db.user.upsert({
+    where: { email: "admin.demo@medxpert.test" },
+    update: {},
+    create: { email: "admin.demo@medxpert.test", name: "Demo Admin", phone: "+91 98000 99999", role: "ADMIN", passwordHash, ...CONSENT },
+  });
+
   for (const [i, d] of DOCTORS.entries()) {
     const user = await db.user.upsert({
       where: { email: d.email },
@@ -66,10 +74,16 @@ async function main() {
         phone: `+91 98000 0000${i}`,
         role: "DOCTOR",
         passwordHash,
+        ...CONSENT,
         doctor: {
           create: {
             specialization: d.specialization,
             licenseNumber: `DEMO-${1000 + i}`,
+            registrationCouncil: "National Medical Commission",
+            registrationYear: 2026 - d.years,
+            verification: "APPROVED",
+            reviewedAt: new Date(),
+            reviewedById: admin.id,
             experienceYears: d.years,
             consultationFee: d.fee,
             bio: d.bio,
@@ -80,16 +94,23 @@ async function main() {
     });
     doctors.push(user.doctor!);
   }
+  // Demo doctors are always verified, including ones created before verification existed.
+  await db.doctor.updateMany({
+    where: { licenseNumber: { startsWith: "DEMO-" }, verification: { not: "APPROVED" } },
+    data: { verification: "APPROVED", registrationCouncil: "National Medical Commission", reviewedAt: new Date(), reviewedById: admin.id },
+  });
 
   const priya = await db.user.upsert({
     where: { email: "priya.demo@medxpert.test" },
-    update: {},
+    update: { ...CONSENT, healthDataConsentAt: new Date() },
     create: {
       email: "priya.demo@medxpert.test",
       name: "Priya Sharma",
       phone: "+91 98111 22233",
       role: "PATIENT",
       passwordHash,
+      ...CONSENT,
+      healthDataConsentAt: new Date(),
       patient: {
         create: {
           dateOfBirth: new Date("1992-06-14T00:00:00Z"),

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageHeader, Skeleton } from "@/components/medical";
 import { requirePatient } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { BOOKABLE_DOCTOR } from "@/lib/slots";
 import { DAY_NAMES, fmt, nextDays, weekdayOf } from "@/lib/time";
 import { BookingForm } from "./booking-form";
 
@@ -23,7 +24,7 @@ async function Booking({ searchParams }: { searchParams: PageProps<"/patient/app
   await requirePatient();
   const { specialization, doctor } = await searchParams;
   const doctors = await db.doctor.findMany({
-    where: { acceptingNew: true },
+    where: BOOKABLE_DOCTOR,
     orderBy: [{ specialization: "asc" }, { user: { name: "asc" } }],
     select: {
       id: true,
