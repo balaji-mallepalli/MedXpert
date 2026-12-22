@@ -28,8 +28,10 @@ export async function requestPasswordReset(_: ActionState, formData: FormData): 
   after(async () => {
     try {
       const user = await db.user.findUnique({ where: { email }, select: { id: true, email: true, name: true } });
-      if (!user) return;
-      if ((await recentTokens(user.id, "RESET_PASSWORD", 15)) >= 3) return; // stops someone flooding a mailbox
+      if (!user) return console.info("Password reset not sent: no account uses that email.");
+      // Stops someone flooding a mailbox.
+      if ((await recentTokens(user.id, "RESET_PASSWORD", 15)) >= 3)
+        return console.info("Password reset not sent: this account already had 3 in 15 minutes.");
       await sendPasswordResetEmail(user);
     } catch (err) {
       console.error("Password reset email failed:", err);
