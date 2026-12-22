@@ -131,6 +131,10 @@ model Doctor {
   experienceYears     Int
   bio                 String?
   consultationFee     Int? // in the clinic's currency, whole units
+  // Where patients go. Empty only for doctors who joined before these existed.
+  clinicName          String?
+  clinicAddress       String? // street and area, without the city
+  city                String? // saved through normalizeCity, so one city has one spelling
   workDays            Int[]              @default([1, 2, 3, 4, 5]) // 0 = Sunday
   workStart           String             @default("09:00") // HH:mm in CLINIC_TIMEZONE
   workEnd             String             @default("17:00")
@@ -140,6 +144,7 @@ model Doctor {
   prescriptions       Prescription[]
 
   @@index([verification, submittedAt])
+  @@index([city, specialization])
 }
 
 model Appointment {

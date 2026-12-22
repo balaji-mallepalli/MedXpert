@@ -8,6 +8,7 @@ import { AppointmentSlip, EmptyState, MedicineRow, SectionHeading, Skeleton } fr
 import { requirePatient } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { clinicLine } from "@/lib/doctor-search";
 import { dateOnly, fmt, todayISO } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -114,6 +115,7 @@ async function NextAppointment() {
       endsAt={next.endsAt}
       title={`Dr. ${next.doctor.user.name}`}
       subtitle={next.doctor.specialization}
+      place={clinicLine(next.doctor)}
       reason={next.reason}
       actions={
         <form action={cancelAppointment}>

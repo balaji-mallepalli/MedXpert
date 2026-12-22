@@ -85,6 +85,9 @@ export async function registerDoctor(_: ActionState, formData: FormData): Promis
     "registrationCouncil",
     "registrationYear",
     "experienceYears",
+    "clinicName",
+    "clinicAddress",
+    "city",
     "acceptTerms",
   ]);
   const parsed = doctorSignupSchema.safeParse(Object.fromEntries(formData));
@@ -113,6 +116,9 @@ export async function registerDoctor(_: ActionState, formData: FormData): Promis
           registrationCouncil: d.registrationCouncil,
           registrationYear: d.registrationYear,
           experienceYears: d.experienceYears,
+          clinicName: d.clinicName,
+          clinicAddress: d.clinicAddress,
+          city: d.city,
         },
       },
     },

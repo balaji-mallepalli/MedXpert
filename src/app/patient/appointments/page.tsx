@@ -7,6 +7,7 @@ import { Plus } from "@/components/icons";
 import { EmptyState, PageHeader, SectionHeading, Skeleton, StatusPill } from "@/components/medical";
 import { requirePatient } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { clinicLine } from "@/lib/doctor-search";
 import { fmt } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Appointments" };
@@ -95,7 +96,13 @@ type Row = {
   status: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
   reason: string | null;
   doctorNotes: string | null;
-  doctor: { specialization: string; user: { name: string } };
+  doctor: {
+    specialization: string;
+    clinicName: string | null;
+    clinicAddress: string | null;
+    city: string | null;
+    user: { name: string };
+  };
 };
 
 function AppointmentRow({ a, children }: { a: Row; children?: React.ReactNode }) {
@@ -113,6 +120,7 @@ function AppointmentRow({ a, children }: { a: Row; children?: React.ReactNode })
           {a.doctor.specialization}
           {a.reason ? `. ${a.reason}` : ""}
         </p>
+        {clinicLine(a.doctor) ? <p className="text-ui text-ink-soft">{clinicLine(a.doctor)}</p> : null}
         {a.doctorNotes && a.status === "COMPLETED" ? (
           <p className="mt-1 text-ui">Doctor&apos;s note: {a.doctorNotes}</p>
         ) : null}

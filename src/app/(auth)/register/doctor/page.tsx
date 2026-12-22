@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { registerDoctor } from "@/app/actions/auth";
+import { ClinicFields } from "@/components/clinic-fields";
 import { Checkbox, FormAlert, Input, Select, SubmitButton, type ActionState } from "@/components/form";
 import { MEDICAL_COUNCILS, SPECIALIZATIONS } from "@/lib/constants";
 
@@ -52,6 +53,10 @@ export default function DoctorSignupPage() {
               state={state}
             />
           </div>
+        </fieldset>
+        <fieldset className="space-y-5">
+          <legend className="font-display text-lg font-semibold">Where you see patients</legend>
+          <ClinicFields state={state} />
         </fieldset>
         <Input label="Years of experience" name="experienceYears" type="number" min={0} max={70} inputMode="numeric" required state={state} />
         <Input

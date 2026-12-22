@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeCity } from "./cities";
 import { BLOOD_GROUPS, MEDICAL_COUNCILS, SPECIALIZATIONS } from "./constants";
 
 const name = z.string().trim().min(2, "Enter your full name").max(100);
@@ -31,6 +32,13 @@ export const registrationSchema = z.object({
     .min(1950, "Enter the year you registered")
     .refine((y) => y <= new Date().getFullYear(), "That year is in the future"),
 });
+
+/** Where patients go for the visit. Shown in search and on their appointments. */
+const clinicFields = {
+  clinicName: z.string().trim().min(2, "Enter the clinic or hospital's name").max(120),
+  clinicAddress: z.string().trim().min(5, "Enter the street and area").max(200),
+  city: z.string().trim().min(2, "Enter the city or town").max(60).transform(normalizeCity),
+};
 
 export const forgotPasswordSchema = z.object({ email });
 
@@ -77,6 +85,7 @@ export const doctorSignupSchema = z
     phone,
     specialization: z.enum(SPECIALIZATIONS, { message: "Choose a specialization" }),
     ...registrationSchema.shape,
+    ...clinicFields,
     experienceYears: z.coerce.number({ message: "Enter a number" }).int().min(0).max(70),
     ...passwordPair,
     acceptTerms,
@@ -109,6 +118,7 @@ export const doctorProfileSchema = z
     specialization: z.enum(SPECIALIZATIONS),
     experienceYears: z.coerce.number().int().min(0).max(70),
     bio: optionalText(800),
+    ...clinicFields,
     consultationFee: z
       .string()
       .trim()

@@ -66,6 +66,9 @@ describe("doctor sign-up", () => {
     registrationCouncil: "Karnataka Medical Council",
     registrationYear: "2010",
     experienceYears: "14",
+    clinicName: "Lotus Clinic",
+    clinicAddress: "12 Main Road",
+    city: "hyderabad",
     password: "correct-horse-7",
     confirmPassword: "correct-horse-7",
     acceptTerms: "on",
@@ -75,6 +78,12 @@ describe("doctor sign-up", () => {
     const r = doctorSignupSchema.safeParse(doctor);
     expect(r.success).toBe(true);
     expect(r.data?.registrationYear).toBe(2010);
+  });
+
+  it("needs a clinic, and stores the city under its usual name", () => {
+    const e = errorsFor(doctorSignupSchema, { ...doctor, clinicName: "", clinicAddress: "", city: "" });
+    expect(Object.keys(e).sort()).toEqual(["city", "clinicAddress", "clinicName"]);
+    expect(doctorSignupSchema.parse({ ...doctor, city: "bangalore" }).city).toBe("Bengaluru");
   });
 
   it("only accepts known councils", () => {
@@ -93,6 +102,9 @@ describe("doctor hours", () => {
     phone: "9876543210",
     specialization: "Cardiology",
     experienceYears: "14",
+    clinicName: "Lotus Clinic",
+    clinicAddress: "12 Main Road",
+    city: "hyderabad",
     bio: "",
     consultationFee: "",
     workDays: ["1", "2"],

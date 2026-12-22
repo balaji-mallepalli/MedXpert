@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { bookAppointment } from "@/app/actions/patient";
 import { FormAlert, SubmitButton, type ActionState } from "@/components/form";
 
@@ -11,6 +11,7 @@ type Doctor = {
   experienceYears: number;
   consultationFee: number | null;
   bio: string | null;
+  clinic: string;
   workDays: number[];
   hours: string;
 };
@@ -20,17 +21,15 @@ type Slot = { iso: string; label: string };
 export function BookingForm({
   doctors,
   days,
-  initialSpecialization,
+  heading,
   initialDoctor,
 }: {
   doctors: Doctor[];
   days: Day[];
-  initialSpecialization: string;
+  heading: string;
   initialDoctor: string;
 }) {
   const [state, action] = useActionState<ActionState, FormData>(bookAppointment, {});
-  const specializations = useMemo(() => [...new Set(doctors.map((d) => d.specialization))].sort(), [doctors]);
-  const [filter, setFilter] = useState(specializations.includes(initialSpecialization) ? initialSpecialization : "");
   const firstWorkingDay = (id: string) => {
     const d = doctors.find((x) => x.id === id);
     return d ? (days.find((day) => d.workDays.includes(day.weekday))?.iso ?? "") : "";
@@ -43,7 +42,6 @@ export function BookingForm({
   const [startsAt, setStartsAt] = useState("");
   const doctor = doctors.find((d) => d.id === doctorId);
   const workingDays = doctor ? days.filter((d) => doctor.workDays.includes(d.weekday)) : [];
-  const visible = filter ? doctors.filter((d) => d.specialization === filter) : doctors;
 
   function chooseDay(iso: string) {
     setDate(iso);
@@ -70,38 +68,15 @@ export function BookingForm({
     };
   }, [doctorId, date]);
 
-  if (!doctors.length)
-    return (
-      <div className="panel p-8 text-center">
-        <p className="font-display text-lg font-semibold">No doctors are taking bookings right now</p>
-        <p className="mt-1 text-ink-soft">Check back soon</p>
-      </div>
-    );
-
   return (
     <form action={action} className="space-y-10">
       <input type="hidden" name="doctorId" value={doctorId} />
       <input type="hidden" name="startsAt" value={startsAt} />
 
       <fieldset>
-        <legend className="mb-3 font-display text-xl font-semibold">Doctor</legend>
-        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by specialty">
-          {["", ...specializations].map((s) => (
-            <button
-              key={s || "all"}
-              type="button"
-              onClick={() => setFilter(s)}
-              aria-pressed={filter === s}
-              className={`rounded-full border px-3.5 py-1.5 text-ui font-medium transition-colors ${
-                filter === s ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink-soft hover:border-ink-faint"
-              }`}
-            >
-              {s || "All specialties"}
-            </button>
-          ))}
-        </div>
+        <legend className="mb-3 font-display text-xl font-semibold">{heading}</legend>
         <div className="grid gap-3 md:grid-cols-2">
-          {visible.map((d) => (
+          {doctors.map((d) => (
             <label
               key={d.id}
               className={`panel flex cursor-pointer gap-3 p-4 transition-colors ${
@@ -122,6 +97,7 @@ export function BookingForm({
                   {d.specialization}, {d.experienceYears} {d.experienceYears === 1 ? "year" : "years"} experience
                   {d.consultationFee != null ? `, fee ${d.consultationFee}` : ""}
                 </span>
+                {d.clinic ? <span className="mt-1 block text-ui">{d.clinic}</span> : null}
                 <span className="mt-1 block text-meta text-ink-faint">{d.hours}</span>
                 {d.bio ? <span className="mt-2 block text-ui text-ink-soft">{d.bio}</span> : null}
               </span>
@@ -191,6 +167,7 @@ export function BookingForm({
             Dr. {doctor.name}, {days.find((d) => d.iso === date)?.label} at{" "}
             {slots?.find((s) => s.iso === startsAt)?.label}
           </p>
+          {doctor.clinic ? <p className="text-ink-soft">{doctor.clinic}</p> : null}
           <div>
             <label htmlFor="reason" className="label">
               Reason for visit <span className="font-normal text-ink-soft">(optional)</span>

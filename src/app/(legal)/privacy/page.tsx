@@ -28,7 +28,8 @@ export default function PrivacyPage() {
           prescriptions, the reports you or your doctors upload, your symptom checks and your conversations with the health
           assistant.
         </li>
-        <li>If you&apos;re a doctor: your specialization, experience, working hours and medical registration details.</li>
+        <li>If you&apos;re a doctor: your specialization, experience, working hours, clinic address and medical registration details.
+          Patients can see all of these except the registration details.</li>
         <li>For security: when you sign in, failed sign-in attempts and the network address they came from.</li>
       </ul>
 

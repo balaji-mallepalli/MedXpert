@@ -8,6 +8,7 @@ import { PageHeader, Skeleton, VerificationPill } from "@/components/medical";
 import { requireAdmin } from "@/lib/auth";
 import { MEDICAL_REGISTER_URL } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { clinicLine } from "@/lib/doctor-search";
 import { fmt } from "@/lib/time";
 import { RejectForm } from "./reject-form";
 
@@ -45,6 +46,7 @@ async function Review({ params }: { params: PageProps<"/admin/doctors/[id]">["pa
     ["Year of registration", d.registrationYear == null ? "Not given" : String(d.registrationYear)],
     ["Specialization", d.specialization],
     ["Years of experience", String(d.experienceYears)],
+    ["Clinic", clinicLine(d) || "Not given"],
     ["Email", `${d.user.email} (${d.user.emailVerifiedAt ? "confirmed" : "not confirmed yet"})`],
     ["Phone", d.user.phone],
     ["Signed up", fmt.date(d.user.createdAt)],

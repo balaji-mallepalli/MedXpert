@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { clinicLine } from "@/lib/doctor-search";
 import { fmt } from "@/lib/time";
 
 /**
@@ -32,7 +33,9 @@ export async function GET() {
         reason: true,
         doctorNotes: true,
         cancelledAt: true,
-        doctor: { select: { specialization: true, user: { select: { name: true } } } },
+        doctor: {
+          select: { specialization: true, clinicName: true, clinicAddress: true, city: true, user: { select: { name: true } } },
+        },
       },
     }),
     db.prescription.findMany({
@@ -93,6 +96,7 @@ export async function GET() {
       ...a,
       doctor: `Dr. ${doctor.user.name}`,
       specialization: doctor.specialization,
+      clinic: clinicLine(doctor) || null,
       // Matches the app: patients see a doctor's notes once the visit is completed.
       doctorNotes: a.status === "COMPLETED" ? doctorNotes : null,
     })),

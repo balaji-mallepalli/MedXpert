@@ -1,6 +1,7 @@
 "use client";
 
 import { updateDoctorProfile } from "@/app/actions/doctor";
+import { ClinicFields } from "@/components/clinic-fields";
 import { Field, FormAlert, Input, Select, SubmitButton, useEditAction } from "@/components/form";
 import { SPECIALIZATIONS } from "@/lib/constants";
 
@@ -16,6 +17,9 @@ type Initial = {
   experienceYears: string;
   consultationFee: string;
   bio: string;
+  clinicName: string;
+  clinicAddress: string;
+  city: string;
   workDays: number[];
   workStart: string;
   workEnd: string;
@@ -64,6 +68,18 @@ export function DoctorProfileForm({ email, timezone, initial }: { email: string;
             <span className="block text-ui text-ink-soft">Turn off while you&apos;re away. Patients won&apos;t see you in the list.</span>
           </span>
         </label>
+      </section>
+
+      <section className="panel space-y-5 p-6 sm:p-7">
+        <div>
+          <h2 className="text-xl font-semibold">Clinic</h2>
+          <p className="mt-1 text-ui text-ink-soft">
+            {initial.city
+              ? "Patients search by city, and see this address on their appointments"
+              : "Add this so patients who search by city can find you"}
+          </p>
+        </div>
+        <ClinicFields state={state} initial={initial} />
       </section>
 
       <section className="panel space-y-5 p-6 sm:p-7">

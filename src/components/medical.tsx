@@ -41,6 +41,7 @@ export function AppointmentSlip({
   endsAt,
   title,
   subtitle,
+  place,
   reason,
   actions,
 }: {
@@ -48,6 +49,7 @@ export function AppointmentSlip({
   endsAt: Date;
   title: string;
   subtitle: string;
+  place?: string;
   reason?: string | null;
   actions?: ReactNode;
 }) {
@@ -69,6 +71,7 @@ export function AppointmentSlip({
           <div>
             <p className="text-lg font-semibold">{title}</p>
             <p className="text-ink-soft">{subtitle}</p>
+            {place ? <p className="text-ui text-ink-soft">{place}</p> : null}
           </div>
           {reason ? <p className="border-l-2 border-line pl-3 text-ui text-ink-soft">{reason}</p> : null}
           {actions ? <div className="mt-1 flex flex-wrap gap-2">{actions}</div> : null}

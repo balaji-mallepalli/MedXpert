@@ -28,14 +28,19 @@ const CONSENT = { consentVersion: "2026-12-18", consentedAt: new Date(), emailVe
 
 const DOCTORS = [
   { name: "Ananya Rao", email: "ananya.demo@medxpert.test", specialization: "General Medicine", years: 12, fee: 500,
+    clinicName: "Lotus Family Clinic", clinicAddress: "Road No. 12, Banjara Hills", city: "Hyderabad",
     bio: "Family physician. Fevers, infections, diabetes and blood pressure follow-ups." },
   { name: "Rohan Mehta", email: "rohan.demo@medxpert.test", specialization: "Cardiology", years: 18, fee: 1200,
+    clinicName: "Deccan Heart Centre", clinicAddress: "Raj Bhavan Road, Somajiguda", city: "Hyderabad",
     bio: "Heart rhythm problems, chest pain evaluation and cholesterol management." },
   { name: "Sara Thomas", email: "sara.demo@medxpert.test", specialization: "Dermatology", years: 8, fee: 800,
+    clinicName: "Clear Skin Clinic", clinicAddress: "100 Feet Road, Indiranagar", city: "Bengaluru",
     bio: "Acne, eczema, rashes and hair loss, for adults and children." },
   { name: "Vikram Iyer", email: "vikram.demo@medxpert.test", specialization: "Orthopedics", years: 15, fee: 900,
+    clinicName: "Marina Bone and Joint", clinicAddress: "TTK Road, Alwarpet", city: "Chennai",
     bio: "Joint and back pain, sports injuries and fracture follow-ups." },
   { name: "Meera Nair", email: "meera.demo@medxpert.test", specialization: "Pediatrics", years: 10, fee: 600,
+    clinicName: "Little Steps Children's Clinic", clinicAddress: "Panampilly Nagar", city: "Kochi",
     bio: "Child health from newborns to teens, vaccinations and growth checks." },
 ];
 
@@ -88,11 +93,20 @@ async function main() {
             experienceYears: d.years,
             consultationFee: d.fee,
             bio: d.bio,
+            clinicName: d.clinicName,
+            clinicAddress: d.clinicAddress,
+            city: d.city,
           },
         },
       },
       include: { doctor: true },
     });
+    // Demo doctors created before clinics existed get one too.
+    if (!user.doctor!.city)
+      await db.doctor.update({
+        where: { id: user.doctor!.id },
+        data: { clinicName: d.clinicName, clinicAddress: d.clinicAddress, city: d.city },
+      });
     doctors.push(user.doctor!);
   }
   // Demo doctors are always verified, including ones created before verification existed.
