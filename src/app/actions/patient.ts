@@ -3,8 +3,10 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import type { ActionState } from "@/components/form";
+import { VISIT_SELECT, emailBooked, emailCancelled, emailVisitCancelled } from "@/lib/appointment-emails";
 import { requirePatient } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
@@ -34,8 +36,9 @@ export async function bookAppointment(_: ActionState, formData: FormData): Promi
   });
   if (clash) return { error: "You already have an appointment at that time." };
 
+  let appointmentId: string;
   try {
-    await db.appointment.create({
+    const created = await db.appointment.create({
       data: {
         patientId: me.patientId,
         doctorId,
@@ -43,7 +46,9 @@ export async function bookAppointment(_: ActionState, formData: FormData): Promi
         endsAt: new Date(startsAt.getTime() + doctor.slotMinutes * 60_000),
         reason,
       },
+      select: { id: true },
     });
+    appointmentId = created.id;
   } catch (err) {
     // The partial unique index catches two people booking the same slot at once.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")
@@ -51,6 +56,7 @@ export async function bookAppointment(_: ActionState, formData: FormData): Promi
     throw err;
   }
 
+  after(() => emailBooked(appointmentId));
   revalidatePath("/patient", "layout");
   redirect("/patient/appointments?booked=1");
 }
@@ -58,10 +64,11 @@ export async function bookAppointment(_: ActionState, formData: FormData): Promi
 export async function cancelAppointment(formData: FormData) {
   const me = await requirePatient();
   const id = String(formData.get("appointmentId") ?? "");
-  await db.appointment.updateMany({
+  const { count } = await db.appointment.updateMany({
     where: { id, patientId: me.patientId, status: "SCHEDULED", startsAt: { gt: new Date() } },
     data: { status: "CANCELLED", cancelledAt: new Date() },
   });
+  if (count) after(() => emailCancelled(id, "PATIENT"));
   revalidatePath("/patient", "layout");
 }
 
@@ -163,10 +170,18 @@ export async function deletePatientAccount(_: ActionState, formData: FormData): 
     return { fieldErrors: { password: "That password isn't right" } };
 
   const files = await db.medicalRecord.findMany({ where: { patientId: me.patientId }, select: { storageKey: true } });
+  const upcoming = await db.appointment.findMany({
+    where: { patientId: me.patientId, status: "SCHEDULED", startsAt: { gt: new Date() } },
+    select: VISIT_SELECT,
+  });
   // Database rows cascade from the user: patient, appointments, prescriptions, records, chats, logs, sessions.
   await db.user.delete({ where: { id: me.id } });
   // Files last: if one fails to delete, the account is still gone and nothing points at it.
   await Promise.all(files.map((f) => deleteFile(f.storageKey).catch((e) => console.error("Couldn't delete file", f.storageKey, e))));
   await destroySession();
+  // Their visits are gone from the doctors' schedules, so say why.
+  after(async () => {
+    for (const visit of upcoming) await emailVisitCancelled(visit, "PATIENT");
+  });
   redirect("/login?deleted=1");
 }

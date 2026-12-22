@@ -61,7 +61,7 @@ export function DoctorAppointmentRow({ a, showDate = false }: { a: DoctorAppoint
           <form action={updateAppointmentStatus}>
             <input type="hidden" name="appointmentId" value={a.id} />
             <input type="hidden" name="status" value="CANCELLED" />
-            <ConfirmButton message={`Cancel ${a.patient.user.name}'s appointment? Let them know at ${a.patient.user.phone}.`}>
+            <ConfirmButton message={`Cancel ${a.patient.user.name}'s appointment? We'll email them. If it's soon, call them too: ${a.patient.user.phone}.`}>
               Cancel
             </ConfirmButton>
           </form>

@@ -148,20 +148,21 @@ model Doctor {
 }
 
 model Appointment {
-  id            String            @id @default(cuid())
-  patientId     String
-  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId      String
-  doctor        Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  startsAt      DateTime
-  endsAt        DateTime
-  status        AppointmentStatus @default(SCHEDULED)
-  reason        String?
-  doctorNotes   String?
-  cancelledAt   DateTime?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  prescriptions Prescription[]
+  id             String            @id @default(cuid())
+  patientId      String
+  patient        Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String
+  doctor         Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startsAt       DateTime
+  endsAt         DateTime
+  status         AppointmentStatus @default(SCHEDULED)
+  reason         String?
+  doctorNotes    String?
+  cancelledAt    DateTime?
+  reminderSentAt DateTime? // set before sending, so a repeated job run can't remind twice
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  prescriptions  Prescription[]
 
   // A partial unique index (one SCHEDULED booking per doctor per start time)
   // is added by hand in the init migration; Prisma can't express it here.

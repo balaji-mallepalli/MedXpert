@@ -38,7 +38,7 @@ async function BookedNotice({ searchParams }: { searchParams: PageProps<"/patien
   if (!booked) return null;
   return (
     <p role="status" className="mb-6 rounded-[var(--radius-control)] bg-teal-wash px-4 py-3 font-medium text-teal-deep">
-      Appointment booked. You&apos;ll find it below.
+      Appointment booked. We&apos;ll email you the details.
     </p>
   );
 }

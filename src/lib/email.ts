@@ -12,7 +12,7 @@ export function appUrl() {
   return "http://localhost:3000";
 }
 
-type Message = { subject: string; text: string; html: string };
+export type Message = { subject: string; text: string; html: string };
 
 /** Which service sends email, from whichever settings are filled in. Gmail wins if both are. */
 export function emailSender() {
@@ -30,7 +30,8 @@ export function emailSender() {
  * terminal instead, so every flow still works.
  */
 export async function sendEmail(to: string, message: Message) {
-  const sender = emailSender();
+  // Demo accounts use .test addresses, which can't exist. Real sends to them would only bounce.
+  const sender = /\.test$/i.test(to) ? null : emailSender();
   if (!sender) {
     if (process.env.NODE_ENV === "production")
       throw new Error("No email service is set up. Set SMTP_USER and SMTP_PASSWORD, or RESEND_API_KEY.");
@@ -72,9 +73,36 @@ function escape(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-/** One plain layout for every email: a greeting, a paragraph, one button, a note. */
-function layout(o: { name: string; intro: string; button: string; url: string; note: string }): Pick<Message, "text" | "html"> {
-  const text = `Hi ${o.name},\n\n${o.intro}\n\n${o.button}: ${o.url}\n\n${o.note}\n\nMedXpert`;
+type Layout = {
+  name: string;
+  intro: string;
+  /** Label and value lines, such as when and where a visit is. */
+  details?: [string, string][];
+  button: string;
+  url: string;
+  note: string;
+};
+
+/** One plain layout for every email: a greeting, a paragraph, any details, one button, a note. */
+export function layout(o: Layout): Pick<Message, "text" | "html"> {
+  const details = o.details ?? [];
+  const text = [
+    `Hi ${o.name},`,
+    o.intro,
+    ...(details.length ? [details.map(([k, v]) => `${k}: ${v}`).join("\n")] : []),
+    `${o.button}: ${o.url}`,
+    o.note,
+    "MedXpert",
+  ].join("\n\n");
+  const detailRows = details
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:3px 16px 3px 0;color:#4d5d68;vertical-align:top">${escape(k)}</td><td style="padding:3px 0;font-weight:600">${escape(v)}</td></tr>`,
+    )
+    .join("");
+  const detailTable = detailRows
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;font-size:16px;line-height:1.45">${detailRows}</table>\n`
+    : "";
   const html = `<!doctype html><html><body style="margin:0;background:#f6f8f7;font-family:Arial,Helvetica,sans-serif;color:#14212b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dfe6e3;border-radius:12px">
@@ -82,7 +110,7 @@ function layout(o: { name: string; intro: string; button: string; url: string; n
 <tr><td style="padding:8px 28px;font-size:16px;line-height:1.55">
 <p style="margin:0 0 14px">Hi ${escape(o.name)},</p>
 <p style="margin:0 0 22px">${escape(o.intro)}</p>
-<p style="margin:0 0 22px"><a href="${escape(o.url)}" style="display:inline-block;background:#0e7c7b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escape(o.button)}</a></p>
+${detailTable}<p style="margin:0 0 22px"><a href="${escape(o.url)}" style="display:inline-block;background:#0e7c7b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escape(o.button)}</a></p>
 <p style="margin:0 0 8px;font-size:14px;color:#4d5d68">${escape(o.note)}</p>
 <p style="margin:0 0 24px;font-size:13px;color:#4d5d68;word-break:break-all">If the button doesn't work, copy this link into your browser: ${escape(o.url)}</p>
 </td></tr></table></td></tr></table></body></html>`;

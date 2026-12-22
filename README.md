@@ -74,6 +74,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `SMTP_USER`, `SMTP_PASSWORD` | A Gmail address and its app password, for sending email-confirmation and password-reset links. |
 | `RESEND_API_KEY` | The alternative to Gmail once you own a domain. If both are set, Gmail is used. With neither, local development prints emails in the terminal, and production can't send any. |
 | `EMAIL_FROM` | Leave empty with Gmail. With Resend, a sender on your verified domain, such as `MedXpert <no-reply@yourdomain.in>`. |
+| `CRON_SECRET` | Production only. A long random string that lets Vercel's daily job call `/api/cron/reminders`. Without it, no reminders are sent. |
 | `APP_URL` | The site's address, used in email links. On Vercel it defaults to the production URL. |
 | `GRIEVANCE_OFFICER_NAME`, `CONTACT_EMAIL` | Required by India's DPDP Act. Until these are set, `/privacy` and `/terms` show a "not ready to publish" warning. They're read at build time, so redeploy after changing them. |
 
@@ -91,6 +92,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
    - `GEMINI_API_KEY`, `GEMINI_MODEL` and `CLINIC_TIMEZONE`
    - `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `GRIEVANCE_OFFICER_NAME` and `CONTACT_EMAIL`
    - `SMTP_USER` and `SMTP_PASSWORD` (see **Email** below). Without email, new patients can't confirm their address, so they can't book.
+   - `CRON_SECRET`: another random value, for the daily reminders
 5. **File storage.** In the Vercel project, open Storage, create a Blob store with **private** access, and connect it to the project. That adds `BLOB_READ_WRITE_TOKEN`. Then redeploy.
 6. **Admin.** Production starts empty. Create the first admin, who approves doctors, from your machine with `DATABASE_URL` in `.env` pointing at Neon's direct string:
    ```powershell
@@ -140,6 +142,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 - **Doctor verification.** New doctors start as pending. `src/lib/slots.ts` (`BOOKABLE_DOCTOR`) keeps unapproved doctors out of search and booking. Admins review them at `/admin`; admins can't see patient data.
 - **Sign-in limits.** 5 failed attempts per email, or 30 per network address, in 15 minutes locks sign-in for that email or address (`src/lib/rate-limit.ts`). Counts live in Postgres.
 - **Email.** Sign-up sends a confirmation link (`src/lib/tokens.ts`, `src/lib/email.ts`). Patients can't book, and admins can't approve a doctor, until the email is confirmed. "Forgot your password?" sends a link that works once, for an hour; using it signs the account out everywhere. Links store only an HMAC of their token, like sessions.
+- **Appointment emails.** Bookings and cancellations email the people involved (`src/lib/appointment-emails.ts`). A daily Vercel job (`vercel.json`, in UTC: between 12:00 and 13:00, about 6 pm in India) reminds patients of the next day's visits (`src/lib/reminders.ts`). Emails never include the reason for the visit. Addresses ending in `.test` are printed in the terminal instead of sent.
 - **Patients' rights.** Every time a doctor opens a chart or file it's logged (`src/lib/access-log.ts`) and shown on the patient's Records page. Patients can download everything as JSON (`/api/export`) and delete their account from Profile.
 
 ## Known limits

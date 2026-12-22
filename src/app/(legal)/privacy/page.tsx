@@ -56,7 +56,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Service providers</strong> who run parts of MedXpert for us, only to provide it: Vercel (hosting and file
-          storage), Neon (database) and Google (sending account emails such as password resets, and the AI behind the symptom
+          storage), Neon (database) and Google (sending emails about your account and appointments, and the AI behind the symptom
           checker and assistant). When you use those AI features, what you type, along with your age, gender, conditions and allergies, is sent to Google to produce the
           answer. These providers may process data outside India.
         </li>

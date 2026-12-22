@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import type { ActionState } from "@/components/form";
+import { emailCancelled } from "@/lib/appointment-emails";
 import { doctorCanSeePatient, requireDoctor } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
@@ -22,10 +24,11 @@ export async function updateAppointmentStatus(formData: FormData) {
       data: { status },
     });
   } else if (status === "CANCELLED") {
-    await db.appointment.updateMany({
+    const { count } = await db.appointment.updateMany({
       where: { id, doctorId: me.doctorId, status: "SCHEDULED", startsAt: { gt: now } },
       data: { status: "CANCELLED", cancelledAt: now },
     });
+    if (count) after(() => emailCancelled(id, "DOCTOR"));
   }
   revalidatePath("/doctor", "layout");
 }
