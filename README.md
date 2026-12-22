@@ -79,7 +79,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 
 ## Deploy (Vercel + Neon)
 
-1. **Database.** Create a project at https://neon.tech in a region near your users. From the dashboard, copy two connection strings:
+1. **Database.** Create a project at https://neon.tech in a region near your users. If it isn't Singapore, change `regions` in `vercel.json` to the [Vercel region](https://vercel.com/docs/regions) nearest the database, or every page will be slow. From the dashboard, copy two connection strings:
    - the pooled one, whose host contains `-pooler`;
    - the direct one, with "Connection pooling" turned off.
 2. **Code.** Push the repository to GitHub.
