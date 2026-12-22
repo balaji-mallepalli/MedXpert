@@ -67,7 +67,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `SHADOW_DATABASE_URL` | Local only. Needed by `prisma migrate dev` with `prisma dev`. |
 | `SESSION_SECRET` | Signs session tokens. Changing it signs everyone out. |
 | `GEMINI_API_KEY` | From https://aistudio.google.com/apikey. Without it the symptom checker falls back to built-in rules and the assistant is turned off. |
-| `GEMINI_MODEL` | Defaults to `gemini-3.8-flash`. |
+| `GEMINI_MODEL` | The preferred model. Defaults to `gemini-3.8-flash`. If it's overloaded, lighter models listed in `src/lib/gemini.ts` answer instead. |
 | `CLINIC_TIMEZONE` | The timezone appointment times are in, such as `Asia/Kolkata`. |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token. If empty, uploads are saved in `./storage`. |
 | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS` | Who runs the service, named in the privacy policy and terms. |
