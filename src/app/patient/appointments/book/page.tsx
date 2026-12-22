@@ -21,7 +21,17 @@ export default function BookPage({ searchParams }: PageProps<"/patient/appointme
 }
 
 async function Booking({ searchParams }: { searchParams: PageProps<"/patient/appointments/book">["searchParams"] }) {
-  await requirePatient();
+  const me = await requirePatient();
+  if (!me.emailVerifiedAt)
+    return (
+      <div className="panel max-w-2xl p-6">
+        <h2 className="text-xl font-semibold">Confirm your email to book</h2>
+        <p className="mt-1 text-ink-soft">
+          Doctors keep time aside for each booking, so we check every patient&apos;s email first. Open the link we sent to{" "}
+          {me.email}, or use Resend email above.
+        </p>
+      </div>
+    );
   const { specialization, doctor } = await searchParams;
   const doctors = await db.doctor.findMany({
     where: BOOKABLE_DOCTOR,

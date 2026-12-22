@@ -6,7 +6,8 @@ import { db } from "./db";
 export const SESSION_COOKIE = "mx_session";
 const SESSION_DAYS = 14;
 
-function hashToken(token: string) {
+/** HMAC of a random token. Sessions and emailed links store only this, never the token itself. */
+export function hashToken(token: string) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET is not set");
   return createHmac("sha256", secret).update(token).digest("hex");

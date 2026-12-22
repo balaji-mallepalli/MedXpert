@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { login } from "@/app/actions/auth";
 import { Field, FormAlert, SubmitButton, type ActionState } from "@/components/form";
@@ -39,6 +40,11 @@ export function LoginForm() {
           aria-describedby={e.password ? "password-error" : undefined}
         />
       </Field>
+      <p className="-mt-2 text-right text-ui">
+        <Link href="/forgot-password" className="link">
+          Forgot your password?
+        </Link>
+      </p>
       <SubmitButton pending="Signing in…" className="btn btn-primary w-full">
         Sign in
       </SubmitButton>

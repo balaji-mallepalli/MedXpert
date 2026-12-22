@@ -16,7 +16,7 @@ export async function GET() {
   const [account, patient, appointments, prescriptions, records, symptomChecks, conversations, accessLog] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { name: true, email: true, phone: true, createdAt: true, consentVersion: true, consentedAt: true, healthDataConsentAt: true },
+      select: { name: true, email: true, emailVerifiedAt: true, phone: true, createdAt: true, consentVersion: true, consentedAt: true, healthDataConsentAt: true },
     }),
     db.patient.findUniqueOrThrow({
       where: { id: patientId },

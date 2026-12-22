@@ -2,12 +2,14 @@
 
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { ActionState } from "@/components/form";
 import { homeFor } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CONSENT_VERSION } from "@/lib/constants";
 import { clearFailedLogins, clientIp, LOGIN_WINDOW_MINUTES, recordFailedLogin, tooManyFailedLogins } from "@/lib/rate-limit";
 import { createSession } from "@/lib/session";
+import { sendVerificationEmail } from "@/lib/tokens";
 import { dateOnly } from "@/lib/time";
 import { doctorSignupSchema, fieldErrors, loginSchema, patientSignupSchema } from "@/lib/validation";
 
@@ -66,9 +68,10 @@ export async function registerPatient(_: ActionState, formData: FormData): Promi
       healthDataConsentAt: new Date(),
       patient: { create: { dateOfBirth: dateOnly(d.dateOfBirth), gender: d.gender } },
     },
-    select: { id: true },
+    select: { id: true, email: true, name: true },
   });
   await createSession(user.id);
+  after(() => sendVerificationEmail(user).catch((err) => console.error("Verification email failed:", err)));
   redirect("/patient");
 }
 
@@ -113,8 +116,9 @@ export async function registerDoctor(_: ActionState, formData: FormData): Promis
         },
       },
     },
-    select: { id: true },
+    select: { id: true, email: true, name: true },
   });
   await createSession(user.id);
+  after(() => sendVerificationEmail(user).catch((err) => console.error("Verification email failed:", err)));
   redirect("/doctor/profile?welcome=1");
 }

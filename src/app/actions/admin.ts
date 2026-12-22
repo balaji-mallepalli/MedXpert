@@ -10,6 +10,9 @@ import { fieldErrors, rejectDoctorSchema } from "@/lib/validation";
 export async function approveDoctor(formData: FormData) {
   const admin = await requireAdmin();
   const doctorId = String(formData.get("doctorId") ?? "");
+  const doctor = await db.doctor.findUnique({ where: { id: doctorId }, select: { user: { select: { emailVerifiedAt: true } } } });
+  // A doctor whose email we can't reach shouldn't be bookable.
+  if (!doctor?.user.emailVerifiedAt) redirect(`/admin/doctors/${doctorId}`);
   await db.doctor.update({
     where: { id: doctorId },
     data: { verification: "APPROVED", verificationNote: null, reviewedAt: new Date(), reviewedById: admin.id },

@@ -43,6 +43,7 @@ async function main() {
       passwordHash: await bcrypt.hash(password, 12),
       consentVersion: "2026-12-18",
       consentedAt: new Date(),
+      emailVerifiedAt: new Date(),
     },
   });
   console.log(`Admin ${email} created. Sign in at /login.`);

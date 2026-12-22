@@ -32,7 +32,7 @@ async function Review({ params }: { params: PageProps<"/admin/doctors/[id]">["pa
   const d = await db.doctor.findUnique({
     where: { id },
     include: {
-      user: { select: { name: true, email: true, phone: true, createdAt: true } },
+      user: { select: { name: true, email: true, emailVerifiedAt: true, phone: true, createdAt: true } },
       reviewedBy: { select: { name: true } },
     },
   });
@@ -45,7 +45,7 @@ async function Review({ params }: { params: PageProps<"/admin/doctors/[id]">["pa
     ["Year of registration", d.registrationYear == null ? "Not given" : String(d.registrationYear)],
     ["Specialization", d.specialization],
     ["Years of experience", String(d.experienceYears)],
-    ["Email", d.user.email],
+    ["Email", `${d.user.email} (${d.user.emailVerifiedAt ? "confirmed" : "not confirmed yet"})`],
     ["Phone", d.user.phone],
     ["Signed up", fmt.date(d.user.createdAt)],
     ["Sent for review", fmt.date(d.submittedAt)],
@@ -90,7 +90,14 @@ async function Review({ params }: { params: PageProps<"/admin/doctors/[id]">["pa
       </section>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        {d.verification !== "APPROVED" ? (
+        {d.verification !== "APPROVED" && !d.user.emailVerifiedAt ? (
+          <div className="panel p-6">
+            <h2 className="text-xl font-semibold">Approve</h2>
+            <p className="mt-1 text-ui text-ink-soft">
+              Waiting for the doctor to confirm their email. You can approve them once they open the link we sent.
+            </p>
+          </div>
+        ) : d.verification !== "APPROVED" ? (
           <form action={approveDoctor} className="panel p-6">
             <input type="hidden" name="doctorId" value={d.id} />
             <h2 className="text-xl font-semibold">Approve</h2>

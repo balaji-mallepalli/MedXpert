@@ -24,6 +24,11 @@ enum AccessAction {
   OPEN_RECORD
 }
 
+enum TokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
 enum Gender {
   MALE
   FEMALE
@@ -68,6 +73,8 @@ model User {
   consentedAt         DateTime?
   // Patients only: separate, explicit consent to process health information
   healthDataConsentAt DateTime?
+  // Set when they open the link we emailed them
+  emailVerifiedAt     DateTime?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
   sessions            Session[]
@@ -76,6 +83,7 @@ model User {
   uploads             MedicalRecord[] @relation("UploadedBy")
   reviewed            Doctor[]        @relation("ReviewedBy")
   accessLogs          AccessLog[]     @relation("Actor")
+  emailTokens         EmailToken[]
 }
 
 model Session {
@@ -269,4 +277,17 @@ model LoginAttempt {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+/// One-time links sent by email: confirming an address, or resetting a password.
+model EmailToken {
+  id        String       @id // HMAC of the token in the link; the raw token is never stored
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   TokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, purpose, createdAt])
 }

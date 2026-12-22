@@ -32,6 +32,12 @@ export const registrationSchema = z.object({
     .refine((y) => y <= new Date().getFullYear(), "That year is in the future"),
 });
 
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z
+  .object({ token: z.string().min(1, "This link is incomplete. Ask for a new one."), ...passwordPair })
+  .refine(passwordsMatch, mismatch);
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "Enter your password"),

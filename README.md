@@ -56,7 +56,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 
 ### Note for this machine
 
-`npm run dev` starts Node with `--use-system-ca`. Without it, calls to Gemini fail with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, because something on this PC (often antivirus HTTPS scanning) re-signs HTTPS traffic with its own certificate. Vercel doesn't need the flag.
+`npm run dev` starts Node with `--use-system-ca`. Without it, calls to Gemini fail with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, because Avast's Web/Mail Shield re-signs encrypted traffic with its own certificate. Vercel doesn't need the flag.
 
 ## Environment variables
 
@@ -71,6 +71,10 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `CLINIC_TIMEZONE` | The timezone appointment times are in, such as `Asia/Kolkata`. |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token. If empty, uploads are saved in `./storage`. |
 | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS` | Who runs the service, named in the privacy policy and terms. |
+| `SMTP_USER`, `SMTP_PASSWORD` | A Gmail address and its app password, for sending email-confirmation and password-reset links. |
+| `RESEND_API_KEY` | The alternative to Gmail once you own a domain. If both are set, Gmail is used. With neither, local development prints emails in the terminal, and production can't send any. |
+| `EMAIL_FROM` | Leave empty with Gmail. With Resend, a sender on your verified domain, such as `MedXpert <no-reply@yourdomain.in>`. |
+| `APP_URL` | The site's address, used in email links. On Vercel it defaults to the production URL. |
 | `GRIEVANCE_OFFICER_NAME`, `CONTACT_EMAIL` | Required by India's DPDP Act. Until these are set, `/privacy` and `/terms` show a "not ready to publish" warning. They're read at build time, so redeploy after changing them. |
 
 ## Deploy (Vercel + Neon)
@@ -86,6 +90,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
    - `SESSION_SECRET`: a new random value (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`)
    - `GEMINI_API_KEY`, `GEMINI_MODEL` and `CLINIC_TIMEZONE`
    - `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `GRIEVANCE_OFFICER_NAME` and `CONTACT_EMAIL`
+   - `SMTP_USER` and `SMTP_PASSWORD` (see **Email** below). Without email, new patients can't confirm their address, so they can't book.
 5. **File storage.** In the Vercel project, open Storage, create a Blob store with **private** access, and connect it to the project. That adds `BLOB_READ_WRITE_TOKEN`. Then redeploy.
 6. **Admin.** Production starts empty. Create the first admin, who approves doctors, from your machine with `DATABASE_URL` in `.env` pointing at Neon's direct string:
    ```powershell
@@ -96,6 +101,20 @@ The seed only runs against a localhost database, so demo accounts never reach pr
    Then point `.env` back at your local database.
 7. **Accounts.** Doctors sign up at `/register/doctor`. They can set their hours straight away, but patients can't find or book them until an admin approves them at `/admin` after checking the Indian Medical Register. Patients sign up at `/register/patient`.
 8. **Before real users.** Have a health-tech lawyer review `/privacy` and `/terms` (they're drafts), including how long records must be kept after a patient deletes their account.
+
+### Email
+
+**With Gmail (no domain needed).** Use an account made for MedXpert, not a personal one. Gmail allows roughly 500 emails a day.
+
+1. In the Google Account, open **Security** and turn on 2-Step Verification.
+2. Create an app password at https://myaccount.google.com/apppasswords.
+3. Set `SMTP_USER` to the Gmail address and `SMTP_PASSWORD` to the app password, and redeploy. Changing the account's password cancels its app passwords, so you'd need a new one.
+
+**With Resend (once you own a domain).** Remove the two `SMTP_` settings, then:
+
+1. Create an account at https://resend.com and an API key with "Sending access". Put it in `RESEND_API_KEY`.
+2. In Resend, open **Domains**, add your domain, and add the DNS records it shows at your domain registrar. Wait until it says Verified.
+3. Set `EMAIL_FROM` to an address on that domain, such as `MedXpert <no-reply@yourdomain.in>`, and redeploy.
 
 ## Scripts
 
@@ -120,11 +139,12 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 - The symptom checker (`src/lib/symptoms.ts`) has a rule-based safety floor: red-flag symptoms are always marked as an emergency, whatever the AI says. Neither AI feature gives medicine doses or tells people to change prescriptions (`src/lib/gemini.ts`), and both give up after 30 seconds.
 - **Doctor verification.** New doctors start as pending. `src/lib/slots.ts` (`BOOKABLE_DOCTOR`) keeps unapproved doctors out of search and booking. Admins review them at `/admin`; admins can't see patient data.
 - **Sign-in limits.** 5 failed attempts per email, or 30 per network address, in 15 minutes locks sign-in for that email or address (`src/lib/rate-limit.ts`). Counts live in Postgres.
+- **Email.** Sign-up sends a confirmation link (`src/lib/tokens.ts`, `src/lib/email.ts`). Patients can't book, and admins can't approve a doctor, until the email is confirmed. "Forgot your password?" sends a link that works once, for an hour; using it signs the account out everywhere. Links store only an HMAC of their token, like sessions.
 - **Patients' rights.** Every time a doctor opens a chart or file it's logged (`src/lib/access-log.ts`) and shown on the patient's Records page. Patients can download everything as JSON (`/api/export`) and delete their account from Profile.
 
 ## Known limits
 
 - Uploads are capped at 4 MB (Vercel's request size limit for functions). Larger scans would need direct-to-Blob uploads from the browser.
-- No email verification or password reset yet (needs an email service such as Resend).
+- Patients and doctors can't change their email address yet.
 - Doctors can't delete their own accounts yet, and there's no screen for it; it needs a database change for now. An admin can suspend a doctor from `/admin`.
 - No messaging between doctors and patients yet.

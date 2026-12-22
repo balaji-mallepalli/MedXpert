@@ -1,0 +1,109 @@
+import "server-only";
+import nodemailer from "nodemailer";
+
+/**
+ * The site's public address, for links in emails. Never taken from the
+ * request's Host header, which a visitor can fake to send reset links to
+ * their own site.
+ */
+export function appUrl() {
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return "http://localhost:3000";
+}
+
+type Message = { subject: string; text: string; html: string };
+
+/** Which service sends email, from whichever settings are filled in. Gmail wins if both are. */
+export function emailSender() {
+  const { SMTP_USER: user, SMTP_PASSWORD, RESEND_API_KEY: key, EMAIL_FROM: from } = process.env;
+  // Google shows app passwords as four groups of letters; the spaces aren't part of it.
+  const pass = SMTP_PASSWORD?.replace(/\s/g, "");
+  if (user && pass) return { via: "gmail", user, pass, from: from || `MedXpert <${user}>` } as const;
+  if (key) return { via: "resend", key, from: from || "MedXpert <onboarding@resend.dev>" } as const;
+  return null;
+}
+
+/**
+ * Sends through a Gmail account or Resend, and throws if the email couldn't be
+ * handed over. With neither set up, local development prints the email to the
+ * terminal instead, so every flow still works.
+ */
+export async function sendEmail(to: string, message: Message) {
+  const sender = emailSender();
+  if (!sender) {
+    if (process.env.NODE_ENV === "production")
+      throw new Error("No email service is set up. Set SMTP_USER and SMTP_PASSWORD, or RESEND_API_KEY.");
+    console.info(`\n──── Email to ${to} ────\nSubject: ${message.subject}\n\n${message.text}\n────────────────────────\n`);
+    return;
+  }
+
+  if (sender.via === "gmail") {
+    const transport = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 587,
+      requireTLS: true, // never fall back to an unencrypted connection
+      auth: { user: sender.user, pass: sender.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    await transport.sendMail({ from: sender.from, to, ...message });
+    return;
+  }
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${sender.key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: sender.from, to: [to], ...message }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Resend refused the email (${res.status}): ${(await res.text()).slice(0, 300)}`);
+}
+
+function escape(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/** One plain layout for every email: a greeting, a paragraph, one button, a note. */
+function layout(o: { name: string; intro: string; button: string; url: string; note: string }): Pick<Message, "text" | "html"> {
+  const text = `Hi ${o.name},\n\n${o.intro}\n\n${o.button}: ${o.url}\n\n${o.note}\n\nMedXpert`;
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f8f7;font-family:Arial,Helvetica,sans-serif;color:#14212b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dfe6e3;border-radius:12px">
+<tr><td style="padding:28px 28px 8px;font-size:18px;font-weight:600;color:#0e7c7b">MedXpert</td></tr>
+<tr><td style="padding:8px 28px;font-size:16px;line-height:1.55">
+<p style="margin:0 0 14px">Hi ${escape(o.name)},</p>
+<p style="margin:0 0 22px">${escape(o.intro)}</p>
+<p style="margin:0 0 22px"><a href="${escape(o.url)}" style="display:inline-block;background:#0e7c7b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escape(o.button)}</a></p>
+<p style="margin:0 0 8px;font-size:14px;color:#4d5d68">${escape(o.note)}</p>
+<p style="margin:0 0 24px;font-size:13px;color:#4d5d68;word-break:break-all">If the button doesn't work, copy this link into your browser: ${escape(o.url)}</p>
+</td></tr></table></td></tr></table></body></html>`;
+  return { text, html };
+}
+
+export function verifyEmailMessage(name: string, url: string): Message {
+  return {
+    subject: "Confirm your email for MedXpert",
+    ...layout({
+      name,
+      intro: "Confirm this is your email address so you can book doctors and get messages about your appointments.",
+      button: "Confirm my email",
+      url,
+      note: "The link works for 24 hours. If you didn't create a MedXpert account, you can ignore this email.",
+    }),
+  };
+}
+
+export function resetPasswordMessage(name: string, url: string): Message {
+  return {
+    subject: "Reset your MedXpert password",
+    ...layout({
+      name,
+      intro: "Someone asked to reset the password for your MedXpert account. If it was you, choose a new password here.",
+      button: "Choose a new password",
+      url,
+      note: "The link works for 1 hour and only once. If you didn't ask for this, ignore this email: your password stays the same.",
+    }),
+  };
+}

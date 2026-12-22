@@ -48,7 +48,7 @@ async function Reviews({ searchParams }: { searchParams: PageProps<"/admin">["se
         registrationCouncil: true,
         submittedAt: true,
         reviewedAt: true,
-        user: { select: { name: true } },
+        user: { select: { name: true, emailVerifiedAt: true } },
       },
     }),
   ]);
@@ -101,7 +101,10 @@ async function Reviews({ searchParams }: { searchParams: PageProps<"/admin">["se
                     <Link href={`/admin/doctors/${d.id}`} className="font-medium hover:underline">
                       Dr. {d.user.name}
                     </Link>
-                    <p className="text-meta text-ink-soft">{d.specialization}</p>
+                    <p className="text-meta text-ink-soft">
+                      {d.specialization}
+                      {d.user.emailVerifiedAt ? "" : ", email not confirmed"}
+                    </p>
                   </td>
                   <td className="px-5 py-3">
                     <p className="tnum">{d.licenseNumber}</p>

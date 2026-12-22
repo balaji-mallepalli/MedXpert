@@ -16,6 +16,7 @@ import { bookingSchema, fieldErrors, patientProfileSchema } from "@/lib/validati
 
 export async function bookAppointment(_: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requirePatient();
+  if (!me.emailVerifiedAt) return { error: "Confirm your email before booking. Use the link we sent you." };
   const parsed = bookingSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Choose a doctor and a time first." };
   const { doctorId, reason } = parsed.data;

@@ -19,6 +19,7 @@ export const getCurrentUser = cache(async () => {
       email: true,
       phone: true,
       role: true,
+      emailVerifiedAt: true,
       patient: { select: { id: true } },
       doctor: { select: { id: true, verification: true } },
     },

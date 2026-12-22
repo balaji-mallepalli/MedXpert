@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { EmailNotice } from "@/components/email-notice";
 import type { NavItem } from "@/components/nav-links";
 
 const NAV: NavItem[] = [
@@ -14,6 +16,9 @@ const NAV: NavItem[] = [
 export default function PatientLayout({ children }: LayoutProps<"/patient">) {
   return (
     <AppShell nav={NAV} home="/patient">
+      <Suspense fallback={null}>
+        <EmailNotice />
+      </Suspense>
       {children}
     </AppShell>
   );

@@ -23,7 +23,8 @@ if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url) && process.env.SEED_ALLOW_REMOTE 
 }
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
-const CONSENT = { consentVersion: "2026-12-18", consentedAt: new Date() };
+// Demo accounts count as having agreed to the terms and confirmed their email.
+const CONSENT = { consentVersion: "2026-12-18", consentedAt: new Date(), emailVerifiedAt: new Date() };
 
 const DOCTORS = [
   { name: "Ananya Rao", email: "ananya.demo@medxpert.test", specialization: "General Medicine", years: 12, fee: 500,

@@ -25,6 +25,7 @@
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.4.0",
     "next": "16.5.3",
+    "nodemailer": "^11.1.0",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

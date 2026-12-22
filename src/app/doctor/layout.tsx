@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { EmailNotice } from "@/components/email-notice";
 import type { NavItem } from "@/components/nav-links";
 import { VerificationNotice } from "@/components/verification-notice";
 
@@ -13,6 +14,9 @@ const NAV: NavItem[] = [
 export default function DoctorLayout({ children }: LayoutProps<"/doctor">) {
   return (
     <AppShell nav={NAV} home="/doctor">
+      <Suspense fallback={null}>
+        <EmailNotice />
+      </Suspense>
       <Suspense fallback={null}>
         <VerificationNotice />
       </Suspense>

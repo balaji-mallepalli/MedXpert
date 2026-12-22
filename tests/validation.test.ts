@@ -6,6 +6,7 @@ import {
   patientSignupSchema,
   prescriptionItemSchema,
   rejectDoctorSchema,
+  resetPasswordSchema,
 } from "@/lib/validation";
 
 const patient = {
@@ -130,5 +131,13 @@ describe("doctor review", () => {
   it("needs a real reason to reject", () => {
     expect(errorsFor(rejectDoctorSchema, { doctorId: "d1", note: "no" }).note).toBeDefined();
     expect(rejectDoctorSchema.safeParse({ doctorId: "d1", note: "Registration number not found on the IMR" }).success).toBe(true);
+  });
+});
+
+describe("password reset", () => {
+  it("needs matching, strong passwords and the link's token", () => {
+    expect(resetPasswordSchema.safeParse({ token: "t", password: "new-pass-9", confirmPassword: "new-pass-9" }).success).toBe(true);
+    expect(errorsFor(resetPasswordSchema, { token: "t", password: "new-pass-9", confirmPassword: "other-9" }).confirmPassword).toBeDefined();
+    expect(errorsFor(resetPasswordSchema, { token: "", password: "new-pass-9", confirmPassword: "new-pass-9" }).token).toBeDefined();
   });
 });

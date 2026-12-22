@@ -48,3 +48,12 @@ export async function recordFailedLogin(email: string, ip: string) {
 export async function clearFailedLogins(email: string) {
   await db.loginAttempt.deleteMany({ where: { key: `email:${email}` } });
 }
+
+/** General-purpose counter for other abuse-prone forms, such as password resets. */
+export async function attemptsSince(key: string, minutes: number) {
+  return db.loginAttempt.count({ where: { key, createdAt: { gte: new Date(Date.now() - minutes * 60_000) } } });
+}
+
+export async function recordAttempt(key: string) {
+  await db.loginAttempt.create({ data: { key } });
+}
