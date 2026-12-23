@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { CLINIC_TZ } from "@/lib/time";
 import { DoctorProfileForm } from "./doctor-profile-form";
 import { RegistrationForm } from "./registration-form";
+import { TimeOff } from "./time-off";
 
 export const metadata: Metadata = { title: "Hours and profile" };
 
@@ -61,6 +62,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/doctor/prof
           />
         )}
       </section>
+      <TimeOff doctorId={me.doctorId} />
       <DoctorProfileForm
         email={me.email}
         timezone={CLINIC_TZ}
@@ -77,6 +79,8 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/doctor/prof
           workDays: d.workDays,
           workStart: d.workStart,
           workEnd: d.workEnd,
+          breakStart: d.breakStart ?? "",
+          breakEnd: d.breakEnd ?? "",
           slotMinutes: String(d.slotMinutes),
           acceptingNew: d.acceptingNew,
         }}

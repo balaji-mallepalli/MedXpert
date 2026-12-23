@@ -122,6 +122,16 @@ describe("doctor hours", () => {
     expect(errorsFor(doctorProfileSchema, { ...hours, workEnd: "08:00" }).workEnd).toBe("End time must be after start time");
   });
 
+  it("takes a break only when it's complete and inside the hours", () => {
+    const check = (breakStart: string, breakEnd: string) => errorsFor(doctorProfileSchema, { ...hours, workStart: "09:00", workEnd: "17:00", breakStart, breakEnd });
+    expect(check("13:00", "14:00")).toEqual({});
+    expect(check("", "")).toEqual({});
+    expect(check("13:00", "").breakEnd).toBeDefined();
+    expect(check("", "14:00").breakStart).toBeDefined();
+    expect(check("14:00", "13:00").breakEnd).toBeDefined();
+    expect(check("16:30", "17:30").breakStart).toBeDefined();
+  });
+
   it("only allows the offered slot lengths", () => {
     expect(errorsFor(doctorProfileSchema, { ...hours, slotMinutes: "25" }).slotMinutes).toBeDefined();
   });

@@ -5,7 +5,7 @@ import { requirePatient } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { clinicLine, doctorSearchWhere, parseDoctorSearch } from "@/lib/doctor-search";
 import { BOOKABLE_DOCTOR } from "@/lib/slots";
-import { DAY_NAMES, fmt, nextDays, weekdayOf } from "@/lib/time";
+import { DAY_NAMES, dateOnly, fmt, isDayOff, nextDays, todayISO, weekdayOf } from "@/lib/time";
 import { BookingForm } from "./booking-form";
 import { DoctorSearchForm, NoDoctors } from "./search-form";
 
@@ -61,6 +61,7 @@ async function Booking({ searchParams }: { searchParams: PageProps<"/patient/app
         workDays: true,
         workStart: true,
         workEnd: true,
+        timeOff: { where: { endDate: { gte: dateOnly(todayISO()) } }, select: { startDate: true, endDate: true } },
         user: { select: { name: true } },
       },
     }),
@@ -99,10 +100,10 @@ async function Booking({ searchParams }: { searchParams: PageProps<"/patient/app
             consultationFee: d.consultationFee,
             bio: d.bio,
             clinic: clinicLine(d),
-            workDays: d.workDays,
+            openDays: days.filter((day) => d.workDays.includes(day.weekday) && !isDayOff(day.iso, d.timeOff)).map((day) => day.iso),
             hours: `${d.workDays.map((n) => DAY_NAMES[n].slice(0, 3)).join(", ")}, ${d.workStart} to ${d.workEnd}`,
           }))}
-          days={days}
+          days={days.map(({ iso, label }) => ({ iso, label }))}
           initialDoctor={direct ? doctorId : ""}
         />
       ) : searching ? (

@@ -12,10 +12,11 @@ type Doctor = {
   consultationFee: number | null;
   bio: string | null;
   clinic: string;
-  workDays: number[];
+  /** Dates in the next two weeks they work, without their days off. */
+  openDays: string[];
   hours: string;
 };
-type Day = { iso: string; weekday: number; label: string };
+type Day = { iso: string; label: string };
 type Slot = { iso: string; label: string };
 
 export function BookingForm({
@@ -30,10 +31,7 @@ export function BookingForm({
   initialDoctor: string;
 }) {
   const [state, action] = useActionState<ActionState, FormData>(bookAppointment, {});
-  const firstWorkingDay = (id: string) => {
-    const d = doctors.find((x) => x.id === id);
-    return d ? (days.find((day) => d.workDays.includes(day.weekday))?.iso ?? "") : "";
-  };
+  const firstWorkingDay = (id: string) => doctors.find((d) => d.id === id)?.openDays[0] ?? "";
   const startDoctor = doctors.some((d) => d.id === initialDoctor) ? initialDoctor : "";
   const [doctorId, setDoctorId] = useState(startDoctor);
   const [date, setDate] = useState(() => firstWorkingDay(startDoctor));
@@ -41,7 +39,7 @@ export function BookingForm({
   const [slotError, setSlotError] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const doctor = doctors.find((d) => d.id === doctorId);
-  const workingDays = doctor ? days.filter((d) => doctor.workDays.includes(d.weekday)) : [];
+  const workingDays = doctor ? days.filter((d) => doctor.openDays.includes(d.iso)) : [];
 
   function chooseDay(iso: string) {
     setDate(iso);
@@ -155,7 +153,7 @@ export function BookingForm({
               </div>
             </>
           ) : (
-            <p className="text-ink-soft">Dr. {doctor.name} has no working days in the next two weeks.</p>
+            <p className="text-ink-soft">Dr. {doctor.name} is away for the next two weeks. Try another doctor, or check back later.</p>
           )}
         </fieldset>
       ) : null}

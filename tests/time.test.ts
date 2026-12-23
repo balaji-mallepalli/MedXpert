@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clinicInstant, fmt, isISODate, openSlots, weekdayOf } from "@/lib/time";
+import { addDays, clinicInstant, dateOnly, fmt, isDayOff, isISODate, openSlots, weekdayOf } from "@/lib/time";
 
 const weekdays = { workDays: [1, 2, 3, 4, 5], workStart: "09:00", workEnd: "12:00", slotMinutes: 30 };
 
@@ -41,7 +41,7 @@ describe("openSlots", () => {
   });
 
   it("hides booked slots", () => {
-    const taken = [clinicInstant("2027-01-04", "10:00")];
+    const taken = [{ startsAt: clinicInstant("2027-01-04", "10:00"), endsAt: clinicInstant("2027-01-04", "10:30") }];
     const labels = openSlots(weekdays, "2027-01-04", taken).map(fmt.time);
     expect(labels).not.toContain("10:00 AM");
     expect(labels).toHaveLength(5);
@@ -56,5 +56,28 @@ describe("openSlots", () => {
     vi.setSystemTime(clinicInstant("2027-01-04", "09:45"));
     const labels = openSlots(weekdays, "2027-01-04", []).map(fmt.time);
     expect(labels[0]).toBe("10:30 AM");
+  });
+
+  it("leaves out the break and starts again right after it", () => {
+    const labels = openSlots({ ...weekdays, slotMinutes: 45, breakStart: "10:00", breakEnd: "10:20" }, "2027-01-04", []).map(fmt.time);
+    expect(labels).toEqual(["9:00 AM", "10:20 AM", "11:05 AM"]);
+  });
+
+  it("doesn't offer a time that runs into a visit booked under older hours", () => {
+    const taken = [{ startsAt: clinicInstant("2027-01-04", "09:45"), endsAt: clinicInstant("2027-01-04", "10:15") }];
+    const labels = openSlots(weekdays, "2027-01-04", taken).map(fmt.time);
+    expect(labels).toEqual(["9:00 AM", "10:30 AM", "11:00 AM", "11:30 AM"]);
+  });
+});
+
+describe("days off", () => {
+  const leave = [{ startDate: dateOnly("2026-12-24"), endDate: dateOnly("2027-01-01") }];
+  it("include the first and last day, and nothing outside", () => {
+    expect(["2026-12-23", "2026-12-24", "2026-12-30", "2027-01-01", "2027-01-02"].map((d) => isDayOff(d, leave))).toEqual([
+      false, true, true, true, false,
+    ]);
+  });
+  it("count days across a new year", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
   });
 });

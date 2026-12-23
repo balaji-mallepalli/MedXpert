@@ -110,6 +110,11 @@ export const patientProfileSchema = z.object({
 });
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 09:00");
+const optionalHhmm = z
+  .string()
+  .default("")
+  .transform((v) => v || null)
+  .pipe(hhmm.nullable());
 
 export const doctorProfileSchema = z
   .object({
@@ -127,10 +132,22 @@ export const doctorProfileSchema = z
     workDays: z.array(z.coerce.number().int().min(0).max(6)).min(1, "Pick at least one day"),
     workStart: hhmm,
     workEnd: hhmm,
+    breakStart: optionalHhmm,
+    breakEnd: optionalHhmm,
     slotMinutes: z.coerce.number().refine((n) => [15, 20, 30, 45, 60].includes(n), "Choose a slot length"),
     acceptingNew: z.boolean(),
   })
-  .refine((d) => d.workStart < d.workEnd, { message: "End time must be after start time", path: ["workEnd"] });
+  .refine((d) => d.workStart < d.workEnd, { message: "End time must be after start time", path: ["workEnd"] })
+  .refine((d) => !d.breakEnd || d.breakStart, { message: "Add when the break starts, or clear both", path: ["breakStart"] })
+  .refine((d) => !d.breakStart || d.breakEnd, { message: "Add when the break ends, or clear both", path: ["breakEnd"] })
+  .refine((d) => !d.breakStart || !d.breakEnd || d.breakStart < d.breakEnd, {
+    message: "The break must end after it starts",
+    path: ["breakEnd"],
+  })
+  .refine((d) => !d.breakStart || !d.breakEnd || (d.workStart < d.breakStart && d.breakEnd < d.workEnd), {
+    message: "The break must be inside your working hours",
+    path: ["breakStart"],
+  });
 
 export const bookingSchema = z.object({
   doctorId: z.string().min(1),

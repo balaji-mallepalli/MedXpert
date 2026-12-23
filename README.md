@@ -4,7 +4,7 @@ A clinic portal for patients and doctors.
 
 **Patients** book a doctor at an open time, cancel visits, see their prescriptions as morning/afternoon/night dose grids, keep lab reports and scans in one place, run a symptom checker that suggests how urgent things are and which specialist to see, and ask a health assistant general questions.
 
-**Doctors** see today's schedule, mark visits completed or no-show, keep visit notes, open a patient's chart (allergies first), write prescriptions, upload reports to a patient's file, and set their working days, hours and slot length.
+**Doctors** see today's schedule, mark visits completed or no-show, keep visit notes, open a patient's chart (allergies first), write prescriptions, upload reports to a patient's file, and set their working days, hours, daily break, days off and slot length.
 
 ## Stack
 
@@ -136,7 +136,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 
 - `src/app/patient/*` and `src/app/doctor/*` hold the two portals. `src/proxy.ts` sends signed-out visitors to `/login`, and every page and action also checks the role on the server (`src/lib/auth.ts`).
 - Changes go through server actions in `src/app/actions/`. Each one validates its input with zod (`src/lib/validation.ts`).
-- Slots come from each doctor's hours (`src/lib/time.ts`, `src/lib/slots.ts`). A partial unique index in the first migration stops two bookings of the same doctor at the same time.
+- Slots come from each doctor's hours, minus their break and days off (`src/lib/time.ts`, `src/lib/slots.ts`). A partial unique index in the first migration stops two bookings of the same doctor at the same time.
 - Files are served only through `/api/files/[id]`. That route lets through the patient and doctors who have an appointment with them; everyone else gets a 404.
 - The symptom checker (`src/lib/symptoms.ts`) has a rule-based safety floor: red-flag symptoms are always marked as an emergency, whatever the AI says. Neither AI feature gives medicine doses or tells people to change prescriptions (`src/lib/gemini.ts`), and both give up after 30 seconds.
 - **Doctor verification.** New doctors start as pending. `src/lib/slots.ts` (`BOOKABLE_DOCTOR`) keeps unapproved doctors out of search and booking. Admins review them at `/admin`; admins can't see patient data.

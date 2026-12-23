@@ -1,8 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
-import { FormAlert, Input, Select, SubmitButton, type ActionState } from "./form";
+import { unstable_rethrow } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { FormAlert, Input, Select, SubmitButton, useEditAction, type ActionState } from "./form";
 import { RECORD_TYPES } from "@/lib/constants";
+import { shrinkImage } from "@/lib/shrink-image";
+import { fileProblem } from "@/lib/uploads";
 
 /** Shared by patients (own records) and doctors (adding to a patient's chart). */
 export function RecordUpload({
@@ -14,7 +17,19 @@ export function RecordUpload({
   today: string;
   patientId?: string;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, onSubmit, pending] = useEditAction(async (previous, formData) => {
+    // Check before sending: an oversized request is refused before the server can explain why.
+    const chosen = formData.get("file");
+    if (chosen instanceof File) formData.set("file", await shrinkImage(chosen));
+    const problem = fileProblem(formData.get("file"));
+    if (problem) return { fieldErrors: { file: problem } };
+    try {
+      return await action(previous, formData);
+    } catch (err) {
+      unstable_rethrow(err); // redirects, such as to sign in
+      return { error: "The upload didn't go through. Check your connection and try again." };
+    }
+  });
   const formRef = useRef<HTMLFormElement>(null);
   const fileError = state.fieldErrors?.file;
 
@@ -23,7 +38,7 @@ export function RecordUpload({
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-4" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-4" noValidate>
       {patientId ? <input type="hidden" name="patientId" value={patientId} /> : null}
       <div>
         <label htmlFor="file" className="label">
@@ -45,7 +60,7 @@ export function RecordUpload({
           </p>
         ) : (
           <p id="file-hint" className="hint">
-            PDF or image, up to 4 MB.
+            PDF up to 4 MB, or an image. Large photos are made smaller to fit.
           </p>
         )}
       </div>
@@ -67,7 +82,7 @@ export function RecordUpload({
         <textarea id="description" name="description" maxLength={1000} className="field" defaultValue={state.values?.description} />
       </div>
       <FormAlert state={state} />
-      <SubmitButton pending="Uploading…">Upload record</SubmitButton>
+      <SubmitButton pending="Uploading…" busy={pending}>Upload record</SubmitButton>
     </form>
   );
 }

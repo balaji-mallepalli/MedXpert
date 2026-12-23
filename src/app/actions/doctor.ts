@@ -7,8 +7,9 @@ import { emailCancelled } from "@/lib/appointment-emails";
 import { doctorCanSeePatient, requireDoctor } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
-import { ALLOWED_TYPES, MAX_BYTES, saveFile } from "@/lib/storage";
-import { dateOnly, isISODate, todayISO } from "@/lib/time";
+import { saveFile } from "@/lib/storage";
+import { addDays, clinicInstant, dateOnly, duringBreak, fmt, isISODate, todayISO } from "@/lib/time";
+import { fileProblem } from "@/lib/uploads";
 import { doctorProfileSchema, fieldErrors, prescriptionSchema, registrationSchema } from "@/lib/validation";
 
 export async function updateAppointmentStatus(formData: FormData) {
@@ -96,15 +97,21 @@ export async function uploadRecordForPatient(_: ActionState, formData: FormData)
   const values = { title, type, recordDate, description: description ?? "" };
 
   const errors: Record<string, string> = {};
-  if (!(file instanceof File) || file.size === 0) errors.file = "Choose a file to upload";
-  else if (!ALLOWED_TYPES[file.type]) errors.file = "Upload a PDF, JPG, PNG or WebP file";
-  else if (file.size > MAX_BYTES) errors.file = "Files can be up to 4 MB";
+  const problem = fileProblem(file);
+  if (problem) errors.file = problem;
   if (title.length < 2 || title.length > 120) errors.title = "Give the record a short title";
   if (!(type in RECORD_TYPES)) errors.type = "Choose a type";
   if (!isISODate(recordDate) || new Date(recordDate) > new Date()) errors.recordDate = "Enter the date on the report";
   if (Object.keys(errors).length) return { fieldErrors: errors, values };
 
   const upload = file as File;
+  let storageKey: string;
+  try {
+    storageKey = await saveFile(patientId, upload);
+  } catch (err) {
+    console.error("Couldn't save an uploaded file:", err);
+    return { error: "We couldn't save the file. Try again in a few minutes.", values };
+  }
   await db.medicalRecord.create({
     data: {
       patientId,
@@ -113,7 +120,7 @@ export async function uploadRecordForPatient(_: ActionState, formData: FormData)
       title,
       description,
       recordDate: dateOnly(recordDate),
-      storageKey: await saveFile(patientId, upload),
+      storageKey,
       fileName: upload.name.slice(0, 200),
       mimeType: upload.type,
       sizeBytes: upload.size,
@@ -132,6 +139,10 @@ export async function updateDoctorProfile(_: ActionState, formData: FormData): P
   });
   if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
   const d = parsed.data;
+  const before = await db.doctor.findUniqueOrThrow({
+    where: { id: me.doctorId },
+    select: { breakStart: true, breakEnd: true },
+  });
   await db.user.update({
     where: { id: me.id },
     data: {
@@ -149,6 +160,8 @@ export async function updateDoctorProfile(_: ActionState, formData: FormData): P
           workDays: [...new Set(d.workDays)].sort(),
           workStart: d.workStart,
           workEnd: d.workEnd,
+          breakStart: d.breakStart,
+          breakEnd: d.breakEnd,
           slotMinutes: d.slotMinutes,
           acceptingNew: d.acceptingNew,
         },
@@ -156,7 +169,92 @@ export async function updateDoctorProfile(_: ActionState, formData: FormData): P
     },
   });
   revalidatePath("/doctor", "layout");
-  return { success: "Saved. Patients see your new hours when they book." };
+  const saved = "Saved. Patients see your new hours when they book.";
+  if (!d.breakStart || (d.breakStart === before.breakStart && d.breakEnd === before.breakEnd)) return { success: saved };
+
+  const upcoming = await db.appointment.findMany({
+    where: { doctorId: me.doctorId, status: "SCHEDULED", startsAt: { gt: new Date() } },
+    select: { startsAt: true, endsAt: true },
+  });
+  const clashes = upcoming.filter((v) => duringBreak(d, v)).length;
+  if (!clashes) return { success: saved };
+  return {
+    success: `${saved} ${clashes === 1 ? "1 visit is" : `${clashes} visits are`} already booked during your break and will stay booked. To cancel, go to Appointments.`,
+  };
+}
+
+/**
+ * Blocks a range of dates. If visits are booked in it, the form comes back with
+ * the list, and nothing is saved until the doctor says what to do with them.
+ */
+export async function addTimeOff(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireDoctor();
+  const from = String(formData.get("from") ?? "");
+  const to = String(formData.get("to") ?? "") || from;
+  const values = { from, to: String(formData.get("to") ?? "") };
+  const today = todayISO();
+
+  const errors: Record<string, string> = {};
+  if (!isISODate(from)) errors.from = "Choose a date";
+  else if (from < today) errors.from = "This date has passed";
+  if (!isISODate(to)) {
+    if (!errors.from) errors.to = "Choose a date";
+  } else if (to < from) errors.to = "The last day must be on or after the first";
+  else if (to > addDays(today, 366)) errors.to = "Choose dates within the next year";
+  if (Object.keys(errors).length) return { fieldErrors: errors, values };
+
+  const range = { startDate: dateOnly(from), endDate: dateOnly(to) };
+  const covered = await db.timeOff.count({
+    where: { doctorId: me.doctorId, startDate: { lte: range.startDate }, endDate: { gte: range.endDate } },
+  });
+  if (covered) return { error: "You already have that time off.", values };
+
+  const inRange = {
+    doctorId: me.doctorId,
+    status: "SCHEDULED" as const,
+    startsAt: { gt: new Date(), gte: clinicInstant(from, "00:00"), lt: clinicInstant(addDays(to, 1), "00:00") },
+  };
+  const booked = await db.appointment.findMany({
+    where: inRange,
+    orderBy: { startsAt: "asc" },
+    select: { id: true, startsAt: true, patient: { select: { user: { select: { name: true } } } } },
+  });
+  const visits = booked.map((v) => ({
+    id: v.id,
+    label: `${fmt.day(v.startsAt)}, ${fmt.time(v.startsAt)}: ${v.patient.user.name}`,
+  }));
+  const choice = formData.get("booked");
+  const seen = formData.getAll("visitId");
+  // Ask again if someone booked while the doctor was deciding.
+  if (visits.some((v) => !seen.includes(v.id))) return { visits, values };
+  if (visits.length && choice !== "cancel" && choice !== "keep")
+    return { visits, values, fieldErrors: { booked: "Choose what happens to these visits" } };
+
+  const cancelled = await db.$transaction(async (tx) => {
+    await tx.timeOff.create({ data: { doctorId: me.doctorId, ...range } });
+    if (!visits.length || choice !== "cancel") return [];
+    return tx.appointment.updateManyAndReturn({
+      where: { ...inRange, id: { in: visits.map((v) => v.id) } },
+      data: { status: "CANCELLED", cancelledAt: new Date() },
+      select: { id: true },
+    });
+  });
+  if (cancelled.length)
+    after(async () => {
+      // One at a time: Gmail refuses many connections at once.
+      for (const { id } of cancelled) await emailCancelled(id, "DOCTOR");
+    });
+  revalidatePath("/doctor", "layout");
+  const n = cancelled.length;
+  return {
+    success: `Days off added.${n ? ` ${n === 1 ? "1 visit was cancelled, and the patient is" : `${n} visits were cancelled, and the patients are`} being emailed.` : ""}`,
+  };
+}
+
+export async function removeTimeOff(formData: FormData) {
+  const me = await requireDoctor();
+  await db.timeOff.deleteMany({ where: { id: String(formData.get("id") ?? ""), doctorId: me.doctorId } });
+  revalidatePath("/doctor", "layout");
 }
 
 /** Correct registration details after a rejection (or before review). Sends the profile back for review. */

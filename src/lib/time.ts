@@ -32,22 +32,46 @@ export function nextDays(count: number) {
   return Array.from({ length: count }, (_, i) => fmt.iso(new Date(noon + i * 86_400_000)));
 }
 
-type Schedule = { workDays: number[]; workStart: string; workEnd: string; slotMinutes: number };
+export function addDays(dateISO: string, count: number) {
+  return new Date(Date.parse(dateISO) + count * 86_400_000).toISOString().slice(0, 10);
+}
 
-/** Open start times for one day, skipping taken slots and anything less than 30 minutes away. */
-export function openSlots(schedule: Schedule, dateISO: string, taken: Date[]) {
+/** Whether a date falls in any of a doctor's days off, which include both ends. */
+export function isDayOff(dateISO: string, timeOff: { startDate: Date; endDate: Date }[]) {
+  const day = dateOnly(dateISO).getTime();
+  return timeOff.some((t) => t.startDate.getTime() <= day && day <= t.endDate.getTime());
+}
+
+type Break = { breakStart?: string | null; breakEnd?: string | null };
+type Visit = { startsAt: Date; endsAt: Date };
+
+/** Whether a visit overlaps the doctor's daily break. */
+export function duringBreak({ breakStart, breakEnd }: Break, { startsAt, endsAt }: Visit) {
+  if (!breakStart || !breakEnd) return false;
+  const day = fmt.iso(startsAt);
+  return startsAt < clinicInstant(day, breakEnd) && endsAt > clinicInstant(day, breakStart);
+}
+
+type Schedule = { workDays: number[]; workStart: string; workEnd: string; slotMinutes: number } & Break;
+
+/** Open start times for one day, skipping the break, booked visits and anything less than 30 minutes away. */
+export function openSlots(schedule: Schedule, dateISO: string, taken: Visit[]) {
   if (!schedule.workDays.includes(weekdayOf(dateISO))) return [];
-  const takenSet = new Set(taken.map((t) => t.getTime()));
   const earliest = Date.now() + 30 * 60_000;
   const end = clinicInstant(dateISO, schedule.workEnd).getTime();
 
   const slots: Date[] = [];
-  for (
-    let t = clinicInstant(dateISO, schedule.workStart);
-    addMinutes(t, schedule.slotMinutes).getTime() <= end;
-    t = addMinutes(t, schedule.slotMinutes)
-  ) {
-    if (t.getTime() >= earliest && !takenSet.has(t.getTime())) slots.push(t);
+  let t = clinicInstant(dateISO, schedule.workStart);
+  while (addMinutes(t, schedule.slotMinutes).getTime() <= end) {
+    const slot = { startsAt: t, endsAt: addMinutes(t, schedule.slotMinutes) };
+    if (duringBreak(schedule, slot)) {
+      t = clinicInstant(dateISO, schedule.breakEnd!); // start again right after the break
+      continue;
+    }
+    // Compare whole visits, not start times: ones booked under older hours may start between slots.
+    const booked = taken.some((v) => v.startsAt < slot.endsAt && v.endsAt > slot.startsAt);
+    if (t.getTime() >= earliest && !booked) slots.push(t);
+    t = slot.endsAt;
   }
   return slots;
 }

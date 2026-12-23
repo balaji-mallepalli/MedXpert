@@ -8,6 +8,8 @@ export type ActionState = {
   fieldErrors?: Record<string, string>;
   success?: string;
   values?: Record<string, string>;
+  /** Booked visits the user has to decide about before the form can go through. */
+  visits?: { id: string; label: string }[];
 };
 
 /**

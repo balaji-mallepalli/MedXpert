@@ -12,8 +12,9 @@ import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { destroySession } from "@/lib/session";
 import { getOpenSlots } from "@/lib/slots";
-import { ALLOWED_TYPES, MAX_BYTES, deleteFile, saveFile } from "@/lib/storage";
+import { deleteFile, saveFile } from "@/lib/storage";
 import { dateOnly, fmt, isISODate } from "@/lib/time";
+import { fileProblem } from "@/lib/uploads";
 import { bookingSchema, fieldErrors, patientProfileSchema } from "@/lib/validation";
 
 export async function bookAppointment(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -82,16 +83,21 @@ export async function uploadRecord(_: ActionState, formData: FormData): Promise<
   const values = { title, type, recordDate, description: description ?? "" };
 
   const errors: Record<string, string> = {};
-  if (!(file instanceof File) || file.size === 0) errors.file = "Choose a file to upload";
-  else if (!ALLOWED_TYPES[file.type]) errors.file = "Upload a PDF, JPG, PNG or WebP file";
-  else if (file.size > MAX_BYTES) errors.file = "Files can be up to 4 MB";
+  const problem = fileProblem(file);
+  if (problem) errors.file = problem;
   if (title.length < 2 || title.length > 120) errors.title = "Give the record a short title";
   if (!(type in RECORD_TYPES)) errors.type = "Choose a type";
   if (!isISODate(recordDate) || new Date(recordDate) > new Date()) errors.recordDate = "Enter the date on the report";
   if (Object.keys(errors).length) return { fieldErrors: errors, values };
 
   const upload = file as File;
-  const storageKey = await saveFile(me.patientId, upload);
+  let storageKey: string;
+  try {
+    storageKey = await saveFile(me.patientId, upload);
+  } catch (err) {
+    console.error("Couldn't save an uploaded file:", err);
+    return { error: "We couldn't save the file. Try again in a few minutes.", values };
+  }
   await db.medicalRecord.create({
     data: {
       patientId: me.patientId,

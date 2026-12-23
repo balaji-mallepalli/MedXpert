@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, get, put } from "@vercel/blob";
+import { ALLOWED_TYPES } from "./uploads";
 
 /**
  * Medical files are private. In production they go to a private Vercel Blob
@@ -11,14 +12,6 @@ import { del, get, put } from "@vercel/blob";
  */
 const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const LOCAL_ROOT = path.join(process.cwd(), "storage", "records");
-
-export const ALLOWED_TYPES: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-};
-export const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function saveFile(patientId: string, file: File) {
   const ext = ALLOWED_TYPES[file.type];

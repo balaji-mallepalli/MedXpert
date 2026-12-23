@@ -23,6 +23,8 @@ type Initial = {
   workDays: number[];
   workStart: string;
   workEnd: string;
+  breakStart: string;
+  breakEnd: string;
   slotMinutes: string;
   acceptingNew: boolean;
 };
@@ -60,12 +62,16 @@ export function DoctorProfileForm({ email, timezone, initial }: { email: string;
             ))}
           </Select>
         </div>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Input label="Break starts" name="breakStart" type="time" defaultValue={initial.breakStart} state={state} hint="Optional, such as lunch" />
+          <Input label="Break ends" name="breakEnd" type="time" defaultValue={initial.breakEnd} state={state} />
+        </div>
         <p className="hint">Times are in {timezone.replace("_", " ")}. Existing bookings stay as they are if you change your hours.</p>
         <label className="flex items-center gap-3">
           <input type="checkbox" name="acceptingNew" defaultChecked={initial.acceptingNew} className="size-5 accent-[var(--color-teal)]" />
           <span>
             <span className="font-medium">Accept new bookings</span>
-            <span className="block text-ui text-ink-soft">Turn off while you&apos;re away. Patients won&apos;t see you in the list.</span>
+            <span className="block text-ui text-ink-soft">Turn off to stop all bookings and leave the list. For leave, add days off above instead.</span>
           </span>
         </label>
       </section>

@@ -139,12 +139,27 @@ model Doctor {
   workStart           String             @default("09:00") // HH:mm in CLINIC_TIMEZONE
   workEnd             String             @default("17:00")
   slotMinutes         Int                @default(30)
+  breakStart          String? // HH:mm; set together with breakEnd
+  breakEnd            String?
+  timeOff             TimeOff[]
   acceptingNew        Boolean            @default(true)
   appointments        Appointment[]
   prescriptions       Prescription[]
 
   @@index([verification, submittedAt])
   @@index([city, specialization])
+}
+
+/// Dates a doctor isn't working, both ends included.
+model TimeOff {
+  id        String   @id @default(cuid())
+  doctorId  String
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@index([doctorId, endDate])
 }
 
 model Appointment {
