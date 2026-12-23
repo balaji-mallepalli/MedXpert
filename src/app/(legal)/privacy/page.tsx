@@ -31,6 +31,10 @@ export default function PrivacyPage() {
         <li>If you&apos;re a doctor: your specialization, experience, working hours, clinic address and medical registration details.
           Patients can see all of these except the registration details.</li>
         <li>For security: when you sign in, failed sign-in attempts and the network address they came from.</li>
+        <li>
+          Visit counts: which page was opened, the approximate location, the type of device and browser, and the site that
+          linked here. Searches, codes and patient IDs are removed first, and we don&apos;t link visits to your account.
+        </li>
       </ul>
 
       <h2>Why we use it</h2>
@@ -40,6 +44,7 @@ export default function PrivacyPage() {
         <li>To run the symptom checker and health assistant when you choose to use them.</li>
         <li>To check that doctors are genuinely registered before patients can book them.</li>
         <li>To keep accounts secure, for example by blocking repeated wrong passwords.</li>
+        <li>To see which pages are used, so we can improve them.</li>
       </ul>
       <p>We don&apos;t sell your data or use it for advertising.</p>
 
@@ -55,8 +60,8 @@ export default function PrivacyPage() {
           information.
         </li>
         <li>
-          <strong>Service providers</strong> who run parts of MedXpert for us, only to provide it: Vercel (hosting and file
-          storage), Neon (database) and Google (sending emails about your account and appointments, and the AI behind the symptom
+          <strong>Service providers</strong> who run parts of MedXpert for us, only to provide it: Vercel (hosting, file
+          storage and visit counts), Neon (database) and Google (sending emails about your account and appointments, and the AI behind the symptom
           checker and assistant). When you use those AI features, what you type, along with your age, gender, conditions and allergies, is sent to Google to produce the
           answer. These providers may process data outside India.
         </li>
