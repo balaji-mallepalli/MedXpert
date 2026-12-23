@@ -292,6 +292,13 @@ model AccessLog {
 /**
  * Failed sign-ins, keyed by "email:<address>" or "ip:<address>", for rate limiting.
  */
+/// Problems already emailed about, so one that repeats doesn't flood the inbox. Holds no error text.
+model ErrorAlert {
+  key       String   @id // hash of what broke and where
+  emailedAt DateTime
+  repeats   Int      @default(0) // since that email
+}
+
 model LoginAttempt {
   id        String   @id @default(cuid())
   key       String

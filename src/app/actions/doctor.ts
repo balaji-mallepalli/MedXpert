@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import type { ActionState } from "@/components/form";
+import { reportProblem } from "@/lib/alerts";
 import { emailCancelled } from "@/lib/appointment-emails";
 import { doctorCanSeePatient, requireDoctor } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
@@ -109,7 +110,7 @@ export async function uploadRecordForPatient(_: ActionState, formData: FormData)
   try {
     storageKey = await saveFile(patientId, upload);
   } catch (err) {
-    console.error("Couldn't save an uploaded file:", err);
+    reportProblem("An uploaded file couldn't be saved", err);
     return { error: "We couldn't save the file. Try again in a few minutes.", values };
   }
   await db.medicalRecord.create({

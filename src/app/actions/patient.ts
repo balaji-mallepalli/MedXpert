@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import type { ActionState } from "@/components/form";
+import { reportProblem } from "@/lib/alerts";
 import { VISIT_SELECT, emailBooked, emailCancelled, emailVisitCancelled } from "@/lib/appointment-emails";
 import { requirePatient } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
@@ -95,7 +96,7 @@ export async function uploadRecord(_: ActionState, formData: FormData): Promise<
   try {
     storageKey = await saveFile(me.patientId, upload);
   } catch (err) {
-    console.error("Couldn't save an uploaded file:", err);
+    reportProblem("An uploaded file couldn't be saved", err);
     return { error: "We couldn't save the file. Try again in a few minutes.", values };
   }
   await db.medicalRecord.create({
@@ -183,7 +184,14 @@ export async function deletePatientAccount(_: ActionState, formData: FormData): 
   // Database rows cascade from the user: patient, appointments, prescriptions, records, chats, logs, sessions.
   await db.user.delete({ where: { id: me.id } });
   // Files last: if one fails to delete, the account is still gone and nothing points at it.
-  await Promise.all(files.map((f) => deleteFile(f.storageKey).catch((e) => console.error("Couldn't delete file", f.storageKey, e))));
+  await Promise.all(
+    files.map((f) =>
+      deleteFile(f.storageKey).catch((e) => {
+        console.error("Still in storage:", f.storageKey);
+        reportProblem("A deleted account's file couldn't be removed from storage", e);
+      }),
+    ),
+  );
   await destroySession();
   // Their visits are gone from the doctors' schedules, so say why.
   after(async () => {

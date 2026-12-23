@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { ActionState } from "@/components/form";
+import { reportProblem } from "@/lib/alerts";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { attemptsSince, clearFailedLogins, clientIp, recordAttempt } from "@/lib/rate-limit";
@@ -34,7 +35,7 @@ export async function requestPasswordReset(_: ActionState, formData: FormData): 
         return console.info("Password reset not sent: this account already had 3 in 15 minutes.");
       await sendPasswordResetEmail(user);
     } catch (err) {
-      console.error("Password reset email failed:", err);
+      reportProblem("A password reset email failed", err);
     }
   });
   return {
@@ -79,7 +80,7 @@ export async function resendVerification(): Promise<ActionState> {
   try {
     await sendVerificationEmail(user);
   } catch (err) {
-    console.error("Verification email failed:", err);
+    reportProblem("An email confirmation link failed to send", err);
     return { error: "We couldn't send the email just now. Try again in a few minutes." };
   }
   return { success: `Sent to ${user.email}. If it isn't in your inbox, check your spam folder.` };

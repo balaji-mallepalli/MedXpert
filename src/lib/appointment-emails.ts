@@ -1,4 +1,5 @@
 import "server-only";
+import { reportProblem } from "./alerts";
 import { db } from "./db";
 import { clinicLine } from "./doctor-search";
 import { appUrl, layout, sendEmail, type Message } from "./email";
@@ -127,7 +128,7 @@ export function reminderForPatient(v: Visit): Message {
 /** Sends each email on its own, so one bad address doesn't stop the other. */
 async function deliver(emails: [to: string, message: Message][]) {
   const results = await Promise.allSettled(emails.map(([to, message]) => sendEmail(to, message)));
-  for (const r of results) if (r.status === "rejected") console.error("Appointment email failed:", r.reason);
+  for (const r of results) if (r.status === "rejected") reportProblem("An appointment email failed", r.reason);
 }
 
 const findVisit = (id: string) => db.appointment.findUnique({ where: { id }, select: VISIT_SELECT });

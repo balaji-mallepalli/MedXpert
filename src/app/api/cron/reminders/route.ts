@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { reportProblem } from "@/lib/alerts";
 import { sendReminders } from "@/lib/reminders";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
   const header = request.headers.get("authorization") ?? "";
   const secret = process.env.CRON_SECRET;
   if (!secret) {
-    console.error("CRON_SECRET isn't set, so no reminders were sent.");
+    reportProblem("CRON_SECRET isn't set in Vercel, so no reminders were sent", new Error("Missing setting"));
     return NextResponse.json({ error: "Not set up" }, { status: 503 });
   }
   if (!timingSafeEqual(digest(header), digest(`Bearer ${secret}`)))

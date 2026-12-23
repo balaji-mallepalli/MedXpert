@@ -1,4 +1,5 @@
 import "server-only";
+import { reportProblem } from "./alerts";
 import { VISIT_SELECT, reminderForPatient } from "./appointment-emails";
 import { db } from "./db";
 import { sendEmail } from "./email";
@@ -44,7 +45,7 @@ export async function sendReminders() {
           sent++;
         } catch (err) {
           failed++;
-          console.error("Reminder failed:", err);
+          reportProblem("An appointment reminder failed", err);
           // Let a later run try again.
           await db.appointment.updateMany({ where: { id }, data: { reminderSentAt: null } });
         }

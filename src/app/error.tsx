@@ -6,6 +6,15 @@ import { useEffect } from "react";
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    // A digest means it broke on the server, which has reported it. Lost connections aren't our bugs.
+    if (error.digest || /fetch|network|load failed|chunk/i.test(error.message)) return;
+    const report = { page: location.pathname, name: error.name.slice(0, 60), message: error.message.slice(0, 300) };
+    fetch("/api/browser-error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(report),
+      keepalive: true,
+    }).catch(() => {});
   }, [error]);
 
   return (

@@ -75,6 +75,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `SMTP_USER`, `SMTP_PASSWORD` | A Gmail address and its app password, for sending email-confirmation and password-reset links. |
 | `RESEND_API_KEY` | The alternative to Gmail once you own a domain. If both are set, Gmail is used. With neither, local development prints emails in the terminal, and production can't send any. |
 | `EMAIL_FROM` | Leave empty with Gmail. With Resend, a sender on your verified domain, such as `MedXpert <no-reply@yourdomain.in>`. |
+| `ALERT_EMAIL` | Who gets an email when the live site breaks. If empty, `CONTACT_EMAIL` does. Setting it also turns alerts on outside production. |
 | `CRON_SECRET` | Production only. A long random string that lets Vercel's daily job call `/api/cron/reminders`. Without it, no reminders are sent. |
 | `APP_URL` | The site's address, used in email links. On Vercel it defaults to the production URL. |
 | `GRIEVANCE_OFFICER_NAME`, `CONTACT_EMAIL` | Required by India's DPDP Act. Until these are set, `/privacy` and `/terms` show a "not ready to publish" warning. They're read at build time, so redeploy after changing them. |
@@ -140,6 +141,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 - Slots come from each doctor's hours, minus their break and days off (`src/lib/time.ts`, `src/lib/slots.ts`). A partial unique index in the first migration stops two bookings of the same doctor at the same time.
 - Files are served only through `/api/files/[id]`. That route lets through the patient and doctors who have an appointment with them; everyone else gets a 404.
 - The symptom checker (`src/lib/symptoms.ts`) has a rule-based safety floor: red-flag symptoms are always marked as an emergency, whatever the AI says. Neither AI feature gives medicine doses or tells people to change prescriptions (`src/lib/gemini.ts`), and both give up after 30 seconds.
+- **Crash alerts.** Server errors nothing caught (`src/instrumentation.ts`), errors the site handles (`reportProblem`) and pages that crash in a signed-in person's browser are emailed by `src/lib/alerts.ts`: at most one every 3 hours per problem and 30 a day. Error messages can hold patient details, so emails only include what `src/lib/error-summary.ts` recognises as safe. Use `reportProblem` instead of `console.error` for new failures, with fixed wording. If email itself is down, alerts can't be sent.
 - **Visit counts.** Vercel Web Analytics runs through `src/components/analytics.tsx`, which removes searches, codes and IDs from page addresses first (`src/lib/analytics-address.ts`).
 - **Doctor verification.** New doctors start as pending. `src/lib/slots.ts` (`BOOKABLE_DOCTOR`) keeps unapproved doctors out of search and booking. Admins review them at `/admin`; admins can't see patient data.
 - **Sign-in limits.** 5 failed attempts per email, or 30 per network address, in 15 minutes locks sign-in for that email or address (`src/lib/rate-limit.ts`). Counts live in Postgres.

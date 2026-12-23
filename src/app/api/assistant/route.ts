@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { reportProblem } from "@/lib/alerts";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { geminiConfigured, streamAssistantReply } from "@/lib/gemini";
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
   try {
     upstream = await streamAssistantReply(history, context);
   } catch (err) {
-    console.error("Gemini request failed:", err);
+    reportProblem("The health assistant couldn't answer", err);
     // The chat puts the question back in the box, so keeping it here would
     // duplicate it on retry, and leave an unanswered conversation in the list.
     if (parsed.data.conversationId) await db.aiMessage.delete({ where: { id: question.id } });
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
           controller.enqueue(encoder.encode(text));
         }
       } catch (err) {
-        console.error("Gemini stream broke:", err);
+        reportProblem("A health assistant reply was cut off", err);
         const note = "\n\n_(The reply was cut off. Ask again to continue.)_";
         full += note;
         controller.enqueue(encoder.encode(note));

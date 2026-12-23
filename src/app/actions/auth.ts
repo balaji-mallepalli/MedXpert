@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { ActionState } from "@/components/form";
+import { reportProblem } from "@/lib/alerts";
 import { homeFor } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CONSENT_VERSION } from "@/lib/constants";
@@ -71,7 +72,7 @@ export async function registerPatient(_: ActionState, formData: FormData): Promi
     select: { id: true, email: true, name: true },
   });
   await createSession(user.id);
-  after(() => sendVerificationEmail(user).catch((err) => console.error("Verification email failed:", err)));
+  after(() => sendVerificationEmail(user).catch((err) => reportProblem("An email confirmation link failed to send", err)));
   redirect("/patient");
 }
 
@@ -125,6 +126,6 @@ export async function registerDoctor(_: ActionState, formData: FormData): Promis
     select: { id: true, email: true, name: true },
   });
   await createSession(user.id);
-  after(() => sendVerificationEmail(user).catch((err) => console.error("Verification email failed:", err)));
+  after(() => sendVerificationEmail(user).catch((err) => reportProblem("An email confirmation link failed to send", err)));
   redirect("/doctor/profile?welcome=1");
 }

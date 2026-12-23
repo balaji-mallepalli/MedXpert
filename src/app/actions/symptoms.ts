@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { reportProblem } from "@/lib/alerts";
 import { requirePatient } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { analyzeSymptomsWithGemini, geminiConfigured, type SymptomResult } from "@/lib/gemini";
@@ -42,7 +43,7 @@ export async function analyzeSymptoms(raw: unknown): Promise<SymptomResponse> {
       result = applySafetyFloor(input, await analyzeSymptomsWithGemini(input, context));
       source = "ai";
     } catch (err) {
-      console.error("Symptom analysis failed, using rules instead:", err);
+      reportProblem("The symptom checker's AI failed, so basic rules answered", err);
       result = ruleBasedResult(input);
     }
   } else {
