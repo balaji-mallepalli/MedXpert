@@ -69,7 +69,8 @@ The seed only runs against a localhost database, so demo accounts never reach pr
 | `GEMINI_API_KEY` | From https://aistudio.google.com/apikey. Without it the symptom checker falls back to built-in rules and the assistant is turned off. |
 | `GEMINI_MODEL` | The preferred model. Defaults to `gemini-3.8-flash`. If it's overloaded, lighter models listed in `src/lib/gemini.ts` answer instead. |
 | `CLINIC_TIMEZONE` | The timezone appointment times are in, such as `Asia/Kolkata`. |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob token. If empty, uploads are saved in `./storage`. |
+| `BLOB_STORE_ID` | Added by Vercel when you connect a Blob store. Locally, leave it out and uploads are saved in `./storage`. |
+| `BLOB_READ_WRITE_TOKEN` | Only for older Blob setups that use a token instead. |
 | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS` | Who runs the service, named in the privacy policy and terms. |
 | `SMTP_USER`, `SMTP_PASSWORD` | A Gmail address and its app password, for sending email-confirmation and password-reset links. |
 | `RESEND_API_KEY` | The alternative to Gmail once you own a domain. If both are set, Gmail is used. With neither, local development prints emails in the terminal, and production can't send any. |
@@ -93,7 +94,7 @@ The seed only runs against a localhost database, so demo accounts never reach pr
    - `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `GRIEVANCE_OFFICER_NAME` and `CONTACT_EMAIL`
    - `SMTP_USER` and `SMTP_PASSWORD` (see **Email** below). Without email, new patients can't confirm their address, so they can't book.
    - `CRON_SECRET`: another random value, for the daily reminders
-5. **File storage.** In the Vercel project, open Storage, create a Blob store with **private** access, and connect it to the project. That adds `BLOB_READ_WRITE_TOKEN`. Then redeploy.
+5. **File storage.** In the Vercel project, open Storage, create a Blob store with **private** access, and connect it to the project. That adds `BLOB_STORE_ID`. Then redeploy.
 6. **Admin.** Production starts empty. Create the first admin, who approves doctors, from your machine with `DATABASE_URL` in `.env` pointing at Neon's direct string:
    ```powershell
    $env:ADMIN_PASSWORD = "a long passphrase"

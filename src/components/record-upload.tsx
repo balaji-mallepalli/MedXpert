@@ -27,7 +27,7 @@ export function RecordUpload({
       return await action(previous, formData);
     } catch (err) {
       unstable_rethrow(err); // redirects, such as to sign in
-      return { error: "The upload didn't go through. Check your connection and try again." };
+      return { error: "The upload didn't go through. Check your connection, reload the page and try again." };
     }
   });
   const formRef = useRef<HTMLFormElement>(null);

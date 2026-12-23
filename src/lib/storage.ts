@@ -7,10 +7,12 @@ import { ALLOWED_TYPES } from "./uploads";
 
 /**
  * Medical files are private. In production they go to a private Vercel Blob
- * store; locally (no BLOB_READ_WRITE_TOKEN) they're written to ./storage.
+ * store; locally they're written to ./storage.
  * Either way they're only ever served through /api/files/[id], which checks access.
  */
-const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+// Vercel connects a store with BLOB_STORE_ID and a short-lived sign-in, or on older setups with
+// a token. Its disk is read-only, so never fall back to it there: a missing store should say so.
+const useBlob = Boolean(process.env.VERCEL || process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 const LOCAL_ROOT = path.join(process.cwd(), "storage", "records");
 
 export async function saveFile(patientId: string, file: File) {
