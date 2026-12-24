@@ -130,7 +130,7 @@ export function MedicineRow({
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5">
       <DoseStrip dose={item} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-32 flex-1">
         <p className="font-medium">
           {item.medication}
           {item.strength ? <span className="font-normal text-ink-soft"> {item.strength}</span> : null}
