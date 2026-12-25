@@ -60,7 +60,7 @@ MedXpert is a clinic portal for patients and doctors. Patients book visits, foll
 - **Records stay private.** Only the patient and doctors they have an appointment with can open a file.
 - **Emergencies aren't left to AI.** Red-flag symptoms are always marked as an emergency, whatever the AI says.
 - **AI never prescribes.** It doesn't give doses or tell people to change their medicines.
-- **Patients own their data.** They can download everything or delete their account themselves.
+- **Patients own their data.** They can download everything or delete their account themselves. If a doctor leaves, their patients keep the visits, prescriptions and reports.
 
 <br clear="right">
 
@@ -165,6 +165,4 @@ MedXpert runs on Vercel with a Neon database. The [deployment guide](docs/deploy
 ## Known limits
 
 - Uploads are limited to 4 MB. Large photos are made smaller automatically, but large PDFs are refused.
-- Patients and doctors can't change their email address yet.
-- Doctors can't delete their own account yet. An admin can suspend one.
 - Patients and doctors can't message each other yet.

@@ -112,7 +112,8 @@ function AppointmentRow({ a, children }: { a: Row; children?: React.ReactNode })
         <p className="text-meta font-medium text-ink-soft">{fmt.month(a.startsAt)}</p>
         <p className="font-display text-3xl leading-none font-semibold tnum">{fmt.dayNum(a.startsAt)}</p>
       </div>
-      <div className="min-w-0 flex-1">
+      {/* The minimum width sends the status and button to the next line on a phone, instead of squeezing the text. */}
+      <div className="min-w-40 flex-1">
         <p className="font-medium">
           {fmt.time(a.startsAt)}, Dr. {a.doctor.user.name}
         </p>
@@ -125,8 +126,10 @@ function AppointmentRow({ a, children }: { a: Row; children?: React.ReactNode })
           <p className="mt-1 text-ui">Doctor&apos;s note: {a.doctorNotes}</p>
         ) : null}
       </div>
-      <StatusPill status={a.status} startsAt={a.startsAt} />
-      {children}
+      <div className="flex items-center gap-3">
+        <StatusPill status={a.status} startsAt={a.startsAt} />
+        {children}
+      </div>
     </li>
   );
 }

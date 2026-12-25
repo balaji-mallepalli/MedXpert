@@ -31,13 +31,19 @@ async function Review({ params }: { params: PageProps<"/admin/doctors/[id]">["pa
   await requireAdmin();
   const { id } = await params;
   const d = await db.doctor.findUnique({
-    where: { id },
+    where: { id, closedAt: null },
     include: {
       user: { select: { name: true, email: true, emailVerifiedAt: true, phone: true, createdAt: true } },
       reviewedBy: { select: { name: true } },
     },
   });
   if (!d) notFound();
+  // Someone who was suspended could delete their account and sign up again.
+  const earlier = await db.doctor.findFirst({
+    where: { licenseNumber: d.licenseNumber, closedAt: { not: null } },
+    orderBy: { closedAt: "desc" },
+    select: { closedAt: true, verification: true, verificationNote: true },
+  });
 
   const facts: [string, string][] = [
     ["Name on account", `Dr. ${d.user.name}`],
@@ -51,6 +57,14 @@ async function Review({ params }: { params: PageProps<"/admin/doctors/[id]">["pa
     ["Phone", d.user.phone],
     ["Signed up", fmt.date(d.user.createdAt)],
     ["Sent for review", fmt.date(d.submittedAt)],
+    ...(earlier?.closedAt
+      ? [
+          [
+            "Earlier account",
+            `Deleted ${fmt.date(earlier.closedAt)}, ${earlier.verification === "APPROVED" ? "was verified" : "was not verified"}${earlier.verificationNote ? `: ${earlier.verificationNote}` : ""}`,
+          ] as [string, string],
+        ]
+      : []),
   ];
 
   return (

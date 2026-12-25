@@ -18,7 +18,7 @@ export default function RecordsPage() {
         title="Medical records"
         description="Lab results, scans and other reports. Doctors you've booked with can open them."
       />
-      <div className="grid gap-10 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-10 *:min-w-0 xl:grid-cols-[1fr_22rem]">
         <section>
           <SectionHeading>Your records</SectionHeading>
           <Suspense fallback={<Skeleton className="h-72" />}>

@@ -24,7 +24,7 @@ export default function PatientHome() {
         On wide screens it's two rows of two, with the medicines in the wider
         column so names and instructions fit on one or two lines.
       */}
-      <div className="grid items-start gap-10 xl:grid-cols-[1fr_1.2fr]">
+      <div className="grid items-start gap-10 *:min-w-0 xl:grid-cols-[1fr_1.2fr]">
         <section className="xl:col-start-1 xl:row-start-1">
           <SectionHeading href="/patient/appointments" linkLabel="All appointments">
             Next appointment

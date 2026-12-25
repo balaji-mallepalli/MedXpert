@@ -35,9 +35,9 @@ async function Reviews({ searchParams }: { searchParams: PageProps<"/admin">["se
   const status: Status = TABS.some((t) => t.key === raw) ? (raw as Status) : "PENDING";
 
   const [counts, doctors] = await Promise.all([
-    db.doctor.groupBy({ by: ["verification"], _count: true }),
+    db.doctor.groupBy({ by: ["verification"], where: { closedAt: null }, _count: true }),
     db.doctor.findMany({
-      where: { verification: status },
+      where: { verification: status, closedAt: null },
       // Oldest first while waiting, so no one gets stuck at the bottom
       orderBy: status === "PENDING" ? { submittedAt: "asc" } : { reviewedAt: "desc" },
       take: 200,
@@ -85,9 +85,9 @@ async function Reviews({ searchParams }: { searchParams: PageProps<"/admin">["se
         </div>
       ) : (
         <div className="panel overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left">
+          <table className="w-full text-left sm:min-w-[40rem]">
             <thead className="border-b border-line text-meta text-ink-soft">
-              <tr>
+              <tr className="max-sm:hidden">
                 <th className="px-5 py-3 font-medium">Doctor</th>
                 <th className="px-5 py-3 font-medium">Registration</th>
                 <th className="px-5 py-3 font-medium">{status === "PENDING" ? "Signed up" : "Reviewed"}</th>
@@ -105,12 +105,17 @@ async function Reviews({ searchParams }: { searchParams: PageProps<"/admin">["se
                       {d.specialization}
                       {d.user.emailVerifiedAt ? "" : ", email not confirmed"}
                     </p>
+                    {/* On a phone the registration columns move in here */}
+                    <p className="mt-1 text-meta [overflow-wrap:anywhere] text-ink-soft tnum sm:hidden">
+                      <span className="block">{d.licenseNumber}</span>
+                      {d.registrationCouncil ?? "Council not given"}
+                    </p>
                   </td>
-                  <td className="px-5 py-3">
+                  <td className="px-5 py-3 max-sm:hidden">
                     <p className="tnum">{d.licenseNumber}</p>
                     <p className="text-meta text-ink-soft">{d.registrationCouncil ?? "Council not given"}</p>
                   </td>
-                  <td className="px-5 py-3 text-ui text-ink-soft">
+                  <td className="px-5 py-3 text-ui text-ink-soft max-sm:hidden">
                     {fmt.date(status === "PENDING" ? d.submittedAt : (d.reviewedAt ?? d.submittedAt))}
                   </td>
                   <td className="px-5 py-3 text-right">

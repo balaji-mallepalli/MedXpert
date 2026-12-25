@@ -6,17 +6,14 @@ import { BLOOD_GROUPS } from "@/lib/constants";
 
 type Initial = Record<"name" | "phone" | "dateOfBirth" | "gender" | "bloodGroup" | "allergies" | "conditions", string>;
 
-export function ProfileForm({ email, initial }: { email: string; initial: Initial }) {
+export function ProfileForm({ initial }: { initial: Initial }) {
   const [state, onSubmit, pending] = useEditAction(updatePatientProfile);
   const e = state.fieldErrors ?? {};
 
   return (
     <form onSubmit={onSubmit} className="panel max-w-2xl space-y-5 p-6 sm:p-7" noValidate>
-      <Input label="Full name" name="name" autoComplete="name" defaultValue={initial.name} state={state} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Email" name="email" hint="Contact support to change your sign-in email">
-          <input id="email" className="field bg-paper text-ink-soft" value={email} readOnly />
-        </Field>
+        <Input label="Full name" name="name" autoComplete="name" defaultValue={initial.name} state={state} />
         <Input label="Phone" name="phone" type="tel" autoComplete="tel" defaultValue={initial.phone} state={state} />
       </div>
       <div className="grid gap-5 sm:grid-cols-3">

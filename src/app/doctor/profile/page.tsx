@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EmailSettings } from "@/components/email-settings";
 import { PageHeader, Skeleton, VerificationPill } from "@/components/medical";
 import { requireDoctor } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CLINIC_TZ } from "@/lib/time";
+import { DeleteAccount } from "./delete-account";
 import { DoctorProfileForm } from "./doctor-profile-form";
 import { RegistrationForm } from "./registration-form";
 import { TimeOff } from "./time-off";
@@ -24,7 +26,10 @@ export default function DoctorProfilePage({ searchParams }: PageProps<"/doctor/p
 async function Profile({ searchParams }: { searchParams: PageProps<"/doctor/profile">["searchParams"] }) {
   const me = await requireDoctor();
   const { welcome } = await searchParams;
-  const d = await db.doctor.findUniqueOrThrow({ where: { id: me.doctorId } });
+  const [d, upcoming] = await Promise.all([
+    db.doctor.findUniqueOrThrow({ where: { id: me.doctorId } }),
+    db.appointment.count({ where: { doctorId: me.doctorId, status: "SCHEDULED", startsAt: { gt: new Date() } } }),
+  ]);
   return (
     <>
       {welcome ? (
@@ -64,7 +69,6 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/doctor/prof
       </section>
       <TimeOff doctorId={me.doctorId} />
       <DoctorProfileForm
-        email={me.email}
         timezone={CLINIC_TZ}
         initial={{
           name: me.name,
@@ -85,6 +89,8 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/doctor/prof
           acceptingNew: d.acceptingNew,
         }}
       />
+      <EmailSettings email={me.email} confirmed={Boolean(me.emailVerifiedAt)} className="max-w-3xl" />
+      <DeleteAccount upcoming={upcoming} />
     </>
   );
 }

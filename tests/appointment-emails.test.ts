@@ -34,6 +34,13 @@ describe("appointment emails", () => {
     expect(mail.bookedForPatient({ ...visit, doctor }).text).not.toContain("Where:");
   });
 
+  it("don't offer another time with a doctor who has left", () => {
+    const m = mail.doctorLeftForPatient(visit);
+    expect(m.text).toContain("Please don't travel");
+    expect(m.text).toMatch(/Find another doctor: \S+\/patient\/appointments\/book$/m);
+    expect(m.html).not.toContain("doctor=d1");
+  });
+
   it("can't have HTML slipped in through a name", () => {
     const { html } = mail.bookedForDoctor(visit);
     expect(html).toContain("Priya &lt;b&gt;Sharma&lt;/b&gt;");

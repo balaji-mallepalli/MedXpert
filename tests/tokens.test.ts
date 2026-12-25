@@ -27,6 +27,12 @@ describe("emailed links", () => {
     expect(tokenProblem(row({ purpose: "VERIFY_EMAIL" }), "RESET_PASSWORD", now)).toBe("invalid");
   });
 
+  it("only lets a change-email link change the email", () => {
+    expect(tokenProblem(row({ purpose: "CHANGE_EMAIL" }), "RESET_PASSWORD", now)).toBe("invalid");
+    expect(tokenProblem(row({ purpose: "VERIFY_EMAIL" }), "CHANGE_EMAIL", now)).toBe("invalid");
+    expect(tokenProblem(row({ purpose: "CHANGE_EMAIL" }), "CHANGE_EMAIL", now)).toBeNull();
+  });
+
   it("works only once", () => {
     expect(tokenProblem(row({ usedAt: new Date("2027-01-04T09:59:00Z") }), "RESET_PASSWORD", now)).toBe("used");
   });
@@ -37,6 +43,7 @@ describe("emailed links", () => {
 
   it("keeps reset links short-lived", () => {
     expect(TOKEN_MINUTES.RESET_PASSWORD).toBeLessThanOrEqual(60);
+    expect(TOKEN_MINUTES.CHANGE_EMAIL).toBeLessThanOrEqual(60);
   });
 });
 

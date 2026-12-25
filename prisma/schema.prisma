@@ -27,6 +27,7 @@ enum AccessAction {
 enum TokenPurpose {
   VERIFY_EMAIL
   RESET_PASSWORD
+  CHANGE_EMAIL
 }
 
 enum Gender {
@@ -118,7 +119,9 @@ model Doctor {
   userId              String             @unique
   user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   specialization      String
-  licenseNumber       String             @unique
+  // One open account per number: a partial unique index, added by hand in the
+  // account_controls migration because Prisma can't express it here.
+  licenseNumber       String
   // Checked by an admin against the national medical register before patients can book
   registrationCouncil String?
   registrationYear    Int?
@@ -130,7 +133,7 @@ model Doctor {
   reviewedBy          User?              @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
   experienceYears     Int
   bio                 String?
-  consultationFee     Int? // in the clinic's currency, whole units
+  consultationFee     Int? // whole rupees
   // Where patients go. Empty only for doctors who joined before these existed.
   clinicName          String?
   clinicAddress       String? // street and area, without the city
@@ -143,6 +146,8 @@ model Doctor {
   breakEnd            String?
   timeOff             TimeOff[]
   acceptingNew        Boolean            @default(true)
+  // Set when they delete their account. The row stays for their patients' past visits.
+  closedAt            DateTime?
   appointments        Appointment[]
   prescriptions       Prescription[]
 
@@ -307,12 +312,13 @@ model LoginAttempt {
   @@index([key, createdAt])
 }
 
-/// One-time links sent by email: confirming an address, or resetting a password.
+/// One-time links sent by email: confirming or changing an address, or resetting a password.
 model EmailToken {
   id        String       @id // HMAC of the token in the link; the raw token is never stored
   userId    String
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   purpose   TokenPurpose
+  newEmail  String? // CHANGE_EMAIL only: the address to switch to
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime     @default(now())

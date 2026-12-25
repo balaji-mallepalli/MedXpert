@@ -11,7 +11,7 @@ import { readSession } from "./session";
 export const getCurrentUser = cache(async () => {
   const session = await readSession();
   if (!session) return null;
-  return db.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: session.userId },
     select: {
       id: true,
@@ -21,9 +21,10 @@ export const getCurrentUser = cache(async () => {
       role: true,
       emailVerifiedAt: true,
       patient: { select: { id: true } },
-      doctor: { select: { id: true, verification: true } },
+      doctor: { select: { id: true, verification: true, closedAt: true } },
     },
   });
+  return user?.doctor?.closedAt ? null : user;
 });
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;

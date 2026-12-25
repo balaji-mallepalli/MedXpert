@@ -51,7 +51,7 @@ export const MEDICAL_COUNCILS = [
 export const MEDICAL_REGISTER_URL = "https://www.nmc.org.in/information-desk/indian-medical-register/";
 
 /** Bump when the terms or privacy policy change in a way users must agree to again */
-export const CONSENT_VERSION = "2026-12-18";
+export const CONSENT_VERSION = "2026-12-25";
 
 export const RECORD_TYPES = {
   LAB_REPORT: "Lab report",
@@ -72,3 +72,6 @@ export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] a
 /** The disclaimer shown wherever AI output appears. */
 export const AI_DISCLAIMER =
   "This is general health information, not a diagnosis. A doctor who examines you can tell you what's actually going on.";
+
+/** 1200 → "₹1,200", 150000 → "₹1,50,000" */
+export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;

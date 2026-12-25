@@ -15,6 +15,7 @@ export const DAILY_LIMIT = 30;
 /** How long to wait after an alert that couldn't be sent. */
 const RETRY_MS = 5 * 60_000;
 const DATABASE_PATIENCE_MS = 5_000;
+const LOGS_URL = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Flogs";
 
 /** inBrowser: it happened on someone's device, so the server logs know nothing about it. */
 type Problem = { what: string; where?: string; inBrowser?: boolean; error: ErrorSummary };
@@ -151,8 +152,7 @@ export function alertMessage({ what, where, inBrowser, error }: Problem, repeats
       name: "there",
       intro: "Something went wrong on the live site.",
       details,
-      button: "Open the live logs",
-      url: "https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Flogs",
+      button: inBrowser ? undefined : { label: "Open the live logs", url: LOGS_URL },
       note: `${inBrowser ? "This happened on someone's device, so the logs won't show it. Opening the same page may bring it up." : "The logs have the full error, but only for about 30 minutes."} Private details are left out of this email. You'll get at most one email every ${QUIET_MS / 3_600_000} hours about the same problem.`,
     }),
   };

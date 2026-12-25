@@ -1,13 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { ActionState } from "@/components/form";
 import { reportProblem } from "@/lib/alerts";
-import { emailCancelled } from "@/lib/appointment-emails";
+import { emailCancelled, emailDoctorLeft } from "@/lib/appointment-emails";
 import { doctorCanSeePatient, requireDoctor } from "@/lib/auth";
+import { closeDoctorAccount } from "@/lib/close-doctor";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { passwordProblem } from "@/lib/password-check";
+import { destroySession } from "@/lib/session";
 import { saveFile } from "@/lib/storage";
 import { addDays, clinicInstant, dateOnly, duringBreak, fmt, isISODate, todayISO } from "@/lib/time";
 import { fileProblem } from "@/lib/uploads";
@@ -270,7 +274,7 @@ export async function updateRegistration(_: ActionState, formData: FormData): Pr
   const parsed = registrationSchema.safeParse(values);
   if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error), values };
   const taken = await db.doctor.findFirst({
-    where: { licenseNumber: parsed.data.licenseNumber, NOT: { id: me.doctorId } },
+    where: { licenseNumber: parsed.data.licenseNumber, closedAt: null, NOT: { id: me.doctorId } },
     select: { id: true },
   });
   if (taken) return { fieldErrors: { licenseNumber: "This registration number is already linked to another account." }, values };
@@ -288,4 +292,15 @@ export async function updateRegistration(_: ActionState, formData: FormData): Pr
   });
   revalidatePath("/doctor", "layout");
   return { success: "Sent for review. We'll check your registration again.", values };
+}
+
+export async function deleteDoctorAccount(_: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireDoctor();
+  const problem = await passwordProblem(me.id, String(formData.get("password") ?? ""));
+  if (problem) return { fieldErrors: { password: problem } };
+
+  const cancelled = await closeDoctorAccount(me.id, me.doctorId);
+  await destroySession();
+  after(() => emailDoctorLeft(cancelled));
+  redirect("/login?closed=1");
 }

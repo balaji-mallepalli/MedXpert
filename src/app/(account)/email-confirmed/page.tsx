@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Email confirmation", robots: { index
 
 const COPY = {
   ok: { title: "Your email is confirmed", body: "Thanks. You can now book doctors and get messages about your appointments." },
+  changed: { title: "Your email has been changed", body: "Sign in with the new address from now on. Your password is the same." },
   expired: {
     title: "This link has expired",
     body: "Confirmation links work for 24 hours. Sign in and use Resend email in the banner at the top to get a new one.",
@@ -27,7 +28,7 @@ export default function EmailConfirmedPage({ searchParams }: PageProps<"/email-c
 
 async function Result({ searchParams }: { searchParams: PageProps<"/email-confirmed">["searchParams"] }) {
   const { status } = await searchParams;
-  const key = status === "ok" || status === "expired" ? status : "invalid";
+  const key = status === "ok" || status === "changed" || status === "expired" ? status : "invalid";
   const user = await getCurrentUser();
   return (
     <>

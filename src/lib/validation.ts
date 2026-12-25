@@ -42,6 +42,8 @@ const clinicFields = {
 
 export const forgotPasswordSchema = z.object({ email });
 
+export const changeEmailSchema = z.object({ newEmail: email, currentPassword: z.string().min(1, "Enter your password") });
+
 export const resetPasswordSchema = z
   .object({ token: z.string().min(1, "This link is incomplete. Ask for a new one."), ...passwordPair })
   .refine(passwordsMatch, mismatch);

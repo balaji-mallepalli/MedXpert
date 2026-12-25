@@ -1,6 +1,5 @@
 "use server";
 
-import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -11,6 +10,7 @@ import { VISIT_SELECT, emailBooked, emailCancelled, emailVisitCancelled } from "
 import { requirePatient } from "@/lib/auth";
 import { RECORD_TYPES } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { passwordProblem } from "@/lib/password-check";
 import { destroySession } from "@/lib/session";
 import { getOpenSlots } from "@/lib/slots";
 import { deleteFile, saveFile } from "@/lib/storage";
@@ -40,16 +40,22 @@ export async function bookAppointment(_: ActionState, formData: FormData): Promi
 
   let appointmentId: string;
   try {
-    const created = await db.appointment.create({
-      data: {
-        patientId: me.patientId,
-        doctorId,
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + doctor.slotMinutes * 60_000),
-        reason,
-      },
-      select: { id: true },
+    const created = await db.$transaction(async (tx) => {
+      // If the doctor is deleting their account right now, this waits, then finds it closed.
+      const open = await tx.$queryRaw<unknown[]>`SELECT 1 FROM "Doctor" WHERE "id" = ${doctorId} AND "closedAt" IS NULL FOR KEY SHARE`;
+      if (!open.length) return null;
+      return tx.appointment.create({
+        data: {
+          patientId: me.patientId,
+          doctorId,
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + doctor.slotMinutes * 60_000),
+          reason,
+        },
+        select: { id: true },
+      });
     });
+    if (!created) return { error: "That doctor is no longer available." };
     appointmentId = created.id;
   } catch (err) {
     // The partial unique index catches two people booking the same slot at once.
@@ -171,10 +177,8 @@ export async function deleteConversation(formData: FormData) {
  */
 export async function deletePatientAccount(_: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requirePatient();
-  const password = String(formData.get("password") ?? "");
-  const user = await db.user.findUniqueOrThrow({ where: { id: me.id }, select: { passwordHash: true } });
-  if (!password || !(await bcrypt.compare(password, user.passwordHash)))
-    return { fieldErrors: { password: "That password isn't right" } };
+  const problem = await passwordProblem(me.id, String(formData.get("password") ?? ""));
+  if (problem) return { fieldErrors: { password: problem } };
 
   const files = await db.medicalRecord.findMany({ where: { patientId: me.patientId }, select: { storageKey: true } });
   const upcoming = await db.appointment.findMany({

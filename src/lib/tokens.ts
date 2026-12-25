@@ -1,13 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "./db";
-import { appUrl, resetPasswordMessage, sendEmail, verifyEmailMessage } from "./email";
+import { appUrl, changeEmailMessage, resetPasswordMessage, sendEmail, verifyEmailMessage } from "./email";
 import { hashToken } from "./session";
 
-type Purpose = "VERIFY_EMAIL" | "RESET_PASSWORD";
+type Purpose = "VERIFY_EMAIL" | "RESET_PASSWORD" | "CHANGE_EMAIL";
 
 /** Reset links are short-lived because they grant account access. */
-export const TOKEN_MINUTES: Record<Purpose, number> = { VERIFY_EMAIL: 24 * 60, RESET_PASSWORD: 60 };
+export const TOKEN_MINUTES: Record<Purpose, number> = { VERIFY_EMAIL: 24 * 60, RESET_PASSWORD: 60, CHANGE_EMAIL: 60 };
 
 export type TokenProblem = "invalid" | "used" | "expired" | null;
 
@@ -23,10 +23,10 @@ export function tokenProblem(
   return null;
 }
 
-async function createToken(userId: string, purpose: Purpose) {
+async function createToken(userId: string, purpose: Purpose, newEmail?: string) {
   const token = randomBytes(32).toString("base64url");
   await db.emailToken.create({
-    data: { id: hashToken(token), userId, purpose, expiresAt: new Date(Date.now() + TOKEN_MINUTES[purpose] * 60_000) },
+    data: { id: hashToken(token), userId, purpose, newEmail, expiresAt: new Date(Date.now() + TOKEN_MINUTES[purpose] * 60_000) },
   });
   return token;
 }
@@ -40,8 +40,8 @@ export async function findToken(token: string) {
 }
 
 /** Marks a token used. False if another request used it first. */
-export async function claimToken(token: string) {
-  const { count } = await db.emailToken.updateMany({
+export async function claimToken(token: string, tx: Pick<typeof db, "emailToken"> = db) {
+  const { count } = await tx.emailToken.updateMany({
     where: { id: hashToken(token), usedAt: null },
     data: { usedAt: new Date() },
   });
@@ -58,6 +58,13 @@ export async function sendVerificationEmail(user: Recipient) {
 export async function sendPasswordResetEmail(user: Recipient) {
   const token = await createToken(user.id, "RESET_PASSWORD");
   await sendEmail(user.email, resetPasswordMessage(user.name, `${appUrl()}/reset-password?token=${token}`));
+}
+
+/** Goes to the new address. Only the latest link works, so an earlier typo can't be confirmed later. */
+export async function sendChangeEmail(user: Recipient, newEmail: string) {
+  await db.emailToken.updateMany({ where: { userId: user.id, purpose: "CHANGE_EMAIL", usedAt: null }, data: { usedAt: new Date() } });
+  const token = await createToken(user.id, "CHANGE_EMAIL", newEmail);
+  await sendEmail(newEmail, changeEmailMessage(user.name, `${appUrl()}/change-email?token=${token}`));
 }
 
 /** How many links of this kind were sent to the user recently. */

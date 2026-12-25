@@ -106,6 +106,7 @@ describe("alert emails", () => {
     await alertAbout({ what: "A page crashed", inBrowser: true, err: new Error("Priya") });
     expect(emails()[0].text).toContain("the logs won't show it");
     expect(emails()[0].text).not.toContain("The logs have the full error");
+    expect(emails()[0].all).not.toContain("vercel.com");
     expect(emails()[0].all).not.toContain("Priya");
   });
 

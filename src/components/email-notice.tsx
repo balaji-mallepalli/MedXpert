@@ -1,4 +1,5 @@
-import { getCurrentUser } from "@/lib/auth";
+import Link from "next/link";
+import { getCurrentUser, homeFor } from "@/lib/auth";
 import { ResendButton } from "./resend-button";
 
 /** Until the email is confirmed: patients can't book, and doctors can't be approved. */
@@ -15,6 +16,14 @@ export async function EmailNotice() {
           : "Open it to start booking doctors."}
       </p>
       <ResendButton />
+      {user.role !== "ADMIN" ? (
+        <p className="mt-3 text-ui text-ink-soft">
+          Wrong address?{" "}
+          <Link href={`${homeFor(user.role)}/profile#email`} className="link">
+            Change it
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

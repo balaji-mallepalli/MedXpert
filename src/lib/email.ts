@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { OPERATOR } from "./operator";
 
 /**
  * The site's public address, for links in emails. Never taken from the
@@ -78,19 +79,18 @@ type Layout = {
   intro: string;
   /** Label and value lines, such as when and where a visit is. */
   details?: [string, string][];
-  button: string;
-  url: string;
+  button?: { label: string; url: string };
   note: string;
 };
 
-/** One plain layout for every email: a greeting, a paragraph, any details, one button, a note. */
+/** One plain layout for every email: a greeting, a paragraph, any details, a button if there's something to do, a note. */
 export function layout(o: Layout): Pick<Message, "text" | "html"> {
   const details = o.details ?? [];
   const text = [
     `Hi ${o.name},`,
     o.intro,
     ...(details.length ? [details.map(([k, v]) => `${k}: ${v}`).join("\n")] : []),
-    `${o.button}: ${o.url}`,
+    ...(o.button ? [`${o.button.label}: ${o.button.url}`] : []),
     o.note,
     "MedXpert",
   ].join("\n\n");
@@ -103,6 +103,12 @@ export function layout(o: Layout): Pick<Message, "text" | "html"> {
   const detailTable = detailRows
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;font-size:16px;line-height:1.45">${detailRows}</table>\n`
     : "";
+  const button = o.button
+    ? `<p style="margin:0 0 22px"><a href="${escape(o.button.url)}" style="display:inline-block;background:#0e7c7b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escape(o.button.label)}</a></p>\n`
+    : "";
+  const fallback = o.button
+    ? `<p style="margin:0 0 24px;font-size:13px;color:#4d5d68;word-break:break-all">If the button doesn't work, copy this link into your browser: ${escape(o.button.url)}</p>\n`
+    : "";
   const html = `<!doctype html><html><body style="margin:0;background:#f6f8f7;font-family:Arial,Helvetica,sans-serif;color:#14212b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dfe6e3;border-radius:12px">
@@ -110,10 +116,8 @@ export function layout(o: Layout): Pick<Message, "text" | "html"> {
 <tr><td style="padding:8px 28px;font-size:16px;line-height:1.55">
 <p style="margin:0 0 14px">Hi ${escape(o.name)},</p>
 <p style="margin:0 0 22px">${escape(o.intro)}</p>
-${detailTable}<p style="margin:0 0 22px"><a href="${escape(o.url)}" style="display:inline-block;background:#0e7c7b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escape(o.button)}</a></p>
-<p style="margin:0 0 8px;font-size:14px;color:#4d5d68">${escape(o.note)}</p>
-<p style="margin:0 0 24px;font-size:13px;color:#4d5d68;word-break:break-all">If the button doesn't work, copy this link into your browser: ${escape(o.url)}</p>
-</td></tr></table></td></tr></table></body></html>`;
+${detailTable}${button}<p style="margin:0 0 8px;font-size:14px;color:#4d5d68">${escape(o.note)}</p>
+${fallback}</td></tr></table></td></tr></table></body></html>`;
   return { text, html };
 }
 
@@ -123,8 +127,7 @@ export function verifyEmailMessage(name: string, url: string): Message {
     ...layout({
       name,
       intro: "Confirm this is your email address so you can book doctors and get messages about your appointments.",
-      button: "Confirm my email",
-      url,
+      button: { label: "Confirm my email", url },
       note: "The link works for 24 hours. If you didn't create a MedXpert account, you can ignore this email.",
     }),
   };
@@ -136,9 +139,34 @@ export function resetPasswordMessage(name: string, url: string): Message {
     ...layout({
       name,
       intro: "Someone asked to reset the password for your MedXpert account. If it was you, choose a new password here.",
-      button: "Choose a new password",
-      url,
+      button: { label: "Choose a new password", url },
       note: "The link works for 1 hour and only once. If you didn't ask for this, ignore this email: your password stays the same.",
+    }),
+  };
+}
+
+/** Sent to the new address. */
+export function changeEmailMessage(name: string, url: string): Message {
+  return {
+    subject: "Confirm your new email for MedXpert",
+    ...layout({
+      name,
+      intro: "You asked to use this email address for your MedXpert account. Confirm it to finish the change.",
+      button: { label: "Confirm new email", url },
+      note: "The link works for 1 hour, and only while you're signed in to your account. If you didn't ask for this, you can ignore this email.",
+    }),
+  };
+}
+
+/** Sent to the old address, in case someone else made the change. */
+export function emailChangedMessage(name: string): Message {
+  const contact = OPERATOR.email ? `email us at ${OPERATOR.email}` : "reply to this email";
+  return {
+    subject: "Your MedXpert email was changed",
+    ...layout({
+      name,
+      intro: "You now sign in to MedXpert with a different email address, and we won't send messages to this one any more.",
+      note: `If you didn't make this change, someone else may know your password: ${contact} straight away.`,
     }),
   };
 }

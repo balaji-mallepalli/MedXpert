@@ -48,4 +48,8 @@ Bookings and cancellations email the people involved (`src/lib/appointment-email
 
 Every time a doctor opens a chart or file it's logged (`src/lib/access-log.ts`) and shown on the patient's Records page. Patients can download everything as JSON (`/api/export`) and delete their account from Profile.
 
+A doctor who deletes their account is closed, not removed (`src/lib/close-doctor.ts`), because their visits and prescriptions are part of patients' records. Contact, clinic and sign-in details are cleared, upcoming visits are cancelled, and `Doctor.closedAt` hides them from search, booking and admin. Bookings lock the doctor's row first, so none can slip in while an account closes.
+
+To change a sign-in email, the link goes to the new address and works only for someone signed in to that account, so a mistyped address can't be used to take it over.
+
 [Back to the README](../README.md)

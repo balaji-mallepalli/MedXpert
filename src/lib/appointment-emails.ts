@@ -56,8 +56,7 @@ export function bookedForPatient(v: Visit): Message {
       name: v.patient.user.name,
       intro: "Your appointment is booked.",
       details: forPatient(v),
-      button: "See my appointments",
-      url: `${appUrl()}/patient/appointments`,
+      button: { label: "See my appointments", url: `${appUrl()}/patient/appointments` },
       note: "Can't make it? Cancel from your appointments so someone else can have the time.",
     }),
   };
@@ -73,8 +72,7 @@ export function bookedForDoctor(v: Visit): Message {
         ["When", when(v.startsAt)],
         ["Patient", v.patient.user.name],
       ],
-      button: "See my appointments",
-      url: `${appUrl()}/doctor/appointments`,
+      button: { label: "See my appointments", url: `${appUrl()}/doctor/appointments` },
       note: "Sign in to see why they're coming and their records.",
     }),
   };
@@ -87,9 +85,22 @@ export function cancelledForPatient(v: Visit): Message {
       name: v.patient.user.name,
       intro: "Your doctor had to cancel this appointment, so please don't travel for it.",
       details: forPatient(v),
-      button: "Book another time",
-      url: `${appUrl()}/patient/appointments/book?doctor=${v.doctor.id}`,
+      button: { label: "Book another time", url: `${appUrl()}/patient/appointments/book?doctor=${v.doctor.id}` },
       note: "If you feel worse or can't wait, see another doctor. In an emergency, call 112.",
+    }),
+  };
+}
+
+/** The doctor deleted their account, so there's no other time to offer with them. */
+export function doctorLeftForPatient(v: Visit): Message {
+  return {
+    subject: `Cancelled: Dr. ${v.doctor.user.name}, ${short(v.startsAt)}`,
+    ...layout({
+      name: v.patient.user.name,
+      intro: "Your doctor has left MedXpert, so this appointment is cancelled. Please don't travel for it.",
+      details: forPatient(v),
+      button: { label: "Find another doctor", url: `${appUrl()}/patient/appointments/book` },
+      note: "Your past visits, prescriptions and reports are still in your account. In an emergency, call 112.",
     }),
   };
 }
@@ -104,8 +115,7 @@ export function cancelledForDoctor(v: Visit): Message {
         ["When", when(v.startsAt)],
         ["Patient", v.patient.user.name],
       ],
-      button: "See my appointments",
-      url: `${appUrl()}/doctor/appointments`,
+      button: { label: "See my appointments", url: `${appUrl()}/doctor/appointments` },
       note: "You don't need to do anything.",
     }),
   };
@@ -118,8 +128,7 @@ export function reminderForPatient(v: Visit): Message {
       name: v.patient.user.name,
       intro: "This is a reminder of your upcoming appointment.",
       details: forPatient(v),
-      button: "See my appointments",
-      url: `${appUrl()}/patient/appointments`,
+      button: { label: "See my appointments", url: `${appUrl()}/patient/appointments` },
       note: "Bring any recent reports and the medicines you take. Can't make it? Please cancel so someone else can have the time.",
     }),
   };
@@ -153,4 +162,10 @@ export async function emailVisitCancelled(v: Visit, by: "PATIENT" | "DOCTOR") {
   await deliver([
     by === "PATIENT" ? [v.doctor.user.email, cancelledForDoctor(v)] : [v.patient.user.email, cancelledForPatient(v)],
   ]);
+}
+
+/** There can be many, so a few go at a time: enough to finish quickly without the mail service refusing. */
+export async function emailDoctorLeft(visits: Visit[]) {
+  for (let i = 0; i < visits.length; i += 5)
+    await deliver(visits.slice(i, i + 5).map((v) => [v.patient.user.email, doctorLeftForPatient(v)]));
 }

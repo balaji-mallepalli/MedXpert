@@ -35,7 +35,7 @@ export function DoctorAppointmentRow({ a, showDate = false }: { a: DoctorAppoint
         {showDate ? <p className="text-meta text-ink-soft">{fmt.day(a.startsAt)}</p> : null}
         {inProgress ? <p className="text-meta font-medium text-teal-deep">Now</p> : null}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-40 flex-1">
         <Link href={`/doctor/patients/${a.patient.id}`} className="font-medium hover:text-teal-deep hover:underline">
           {a.patient.user.name}
         </Link>

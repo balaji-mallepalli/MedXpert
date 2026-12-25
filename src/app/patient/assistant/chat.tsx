@@ -156,7 +156,7 @@ export function Chat({
                 send(input);
               }
             }}
-            placeholder="Type your question. Press Enter to send, Shift+Enter for a new line."
+            placeholder="Type your question"
             className="field min-h-0 flex-1 resize-none"
           />
           <button type="submit" className="btn btn-primary" disabled={busy || !input.trim() || !configured} aria-label="Send">

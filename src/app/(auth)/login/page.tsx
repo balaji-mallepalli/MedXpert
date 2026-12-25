@@ -35,6 +35,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 
 const NOTICES: Record<string, string> = {
   deleted: "Your account and data have been deleted",
+  closed: "Your account has been deleted. Your patients keep their past visits and prescriptions.",
   reset: "Your password has been changed. Sign in with the new one.",
 };
 

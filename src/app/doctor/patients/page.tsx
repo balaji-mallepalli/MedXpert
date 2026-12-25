@@ -56,9 +56,9 @@ async function PatientList({ searchParams }: { searchParams: PageProps<"/doctor/
       </form>
       {patients.length ? (
         <div className="panel overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left">
+          <table className="w-full text-left sm:min-w-[40rem]">
             <thead className="border-b border-line text-meta text-ink-soft">
-              <tr>
+              <tr className="max-sm:hidden">
                 <th className="px-5 py-3 font-medium">Name</th>
                 <th className="px-5 py-3 font-medium">Age and sex</th>
                 <th className="px-5 py-3 font-medium">Last visit</th>
@@ -76,12 +76,21 @@ async function PatientList({ searchParams }: { searchParams: PageProps<"/doctor/
                         {p.user.name}
                       </Link>
                       <span className="block text-meta text-ink-soft">{p.user.phone}</span>
+                      {/* On a phone the other columns move in here */}
+                      <span className="mt-1 block text-ui text-ink-soft tnum sm:hidden">
+                        {ageFrom(p.dateOfBirth)}, {p.gender.toLowerCase()}. Last visit: {last ? fmt.date(last.startsAt) : "none yet"}
+                      </span>
+                      {next ? (
+                        <span className="block text-ui tnum sm:hidden">
+                          Next visit: {fmt.day(next.startsAt)}, {fmt.time(next.startsAt)}
+                        </span>
+                      ) : null}
                     </td>
-                    <td className="px-5 py-3.5 tnum">
+                    <td className="px-5 py-3.5 tnum max-sm:hidden">
                       {ageFrom(p.dateOfBirth)}, {p.gender.toLowerCase()}
                     </td>
-                    <td className="px-5 py-3.5 tnum">{last ? fmt.date(last.startsAt) : "None yet"}</td>
-                    <td className="px-5 py-3.5 tnum">{next ? `${fmt.day(next.startsAt)}, ${fmt.time(next.startsAt)}` : "None"}</td>
+                    <td className="px-5 py-3.5 tnum max-sm:hidden">{last ? fmt.date(last.startsAt) : "None yet"}</td>
+                    <td className="px-5 py-3.5 tnum max-sm:hidden">{next ? `${fmt.day(next.startsAt)}, ${fmt.time(next.startsAt)}` : "None"}</td>
                   </tr>
                 );
               })}

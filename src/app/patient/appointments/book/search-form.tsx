@@ -22,7 +22,7 @@ export function DoctorSearchForm({ search, cities }: { search: DoctorSearch; cit
           City
         </label>
         <select id="city" name="city" className="field" defaultValue={search.city}>
-          <option value="">All cities</option>
+          <option value="">All</option>
           {cityOptions.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -33,7 +33,7 @@ export function DoctorSearchForm({ search, cities }: { search: DoctorSearch; cit
           Specialty
         </label>
         <select id="specialization" name="specialization" className="field" defaultValue={search.specialization}>
-          <option value="">All specialties</option>
+          <option value="">All</option>
           {SPECIALIZATIONS.map((s) => (
             <option key={s}>{s}</option>
           ))}

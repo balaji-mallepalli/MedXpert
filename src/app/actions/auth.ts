@@ -45,7 +45,8 @@ export async function login(_: ActionState, formData: FormData): Promise<ActionS
   await clearFailedLogins(email);
   await createSession(user.id);
   const next = String(formData.get("next") ?? "");
-  redirect(next.startsWith(homeFor(user.role)) ? next : homeFor(user.role));
+  const allowed = next.startsWith(homeFor(user.role)) || next.startsWith("/change-email?");
+  redirect(allowed ? next : homeFor(user.role));
 }
 
 export async function registerPatient(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -97,7 +98,7 @@ export async function registerDoctor(_: ActionState, formData: FormData): Promis
 
   if (await db.user.findUnique({ where: { email: d.email }, select: { id: true } }))
     return { fieldErrors: { email: "An account with this email already exists. Sign in instead." }, values };
-  if (await db.doctor.findUnique({ where: { licenseNumber: d.licenseNumber }, select: { id: true } }))
+  if (await db.doctor.findFirst({ where: { licenseNumber: d.licenseNumber, closedAt: null }, select: { id: true } }))
     return { fieldErrors: { licenseNumber: "This registration number is already linked to an account." }, values };
 
   const user = await db.user.create({

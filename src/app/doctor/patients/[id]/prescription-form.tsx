@@ -153,13 +153,13 @@ export function PrescriptionForm({
             <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-4">
               <div>
                 <p className="mb-1.5 text-meta font-medium">Doses: {doseCode(item)}</p>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <DoseStrip dose={item} compact />
-                  <div className="grid grid-cols-3 gap-1">
+                  <div className="grid grid-cols-[repeat(3,auto)] gap-2">
                     {(["morning", "afternoon", "night"] as const).map((slot) => (
                       <label key={slot} className="flex flex-col items-center text-caption text-ink-soft capitalize">
                         <select
-                          className="field min-h-0 w-14 px-1.5 py-1 text-center text-ui"
+                          className="field min-h-10 w-16 px-1.5 py-1 text-center text-ui"
                           value={item[slot]}
                           onChange={(e) => update(item.key, { [slot]: Number(e.target.value) })}
                         >
@@ -172,13 +172,13 @@ export function PrescriptionForm({
                     ))}
                   </div>
                 </div>
-                <div className="mt-2 flex gap-1">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {PRESETS.map(([label, m, a, n]) => (
                     <button
                       key={label}
                       type="button"
                       onClick={() => update(item.key, { morning: m, afternoon: a, night: n })}
-                      className={`rounded-md border px-2 py-0.5 text-meta font-medium tnum ${
+                      className={`min-h-9 rounded-md border px-3 text-meta font-medium tnum ${
                         doseCode(item) === label ? "border-teal bg-teal-wash text-teal-deep" : "border-line text-ink-soft hover:border-ink-faint"
                       }`}
                     >

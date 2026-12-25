@@ -29,7 +29,7 @@ type Initial = {
   acceptingNew: boolean;
 };
 
-export function DoctorProfileForm({ email, timezone, initial }: { email: string; timezone: string; initial: Initial }) {
+export function DoctorProfileForm({ timezone, initial }: { timezone: string; initial: Initial }) {
   const [state, onSubmit, pending] = useEditAction(updateDoctorProfile);
   const e = state.fieldErrors ?? {};
 
@@ -68,7 +68,7 @@ export function DoctorProfileForm({ email, timezone, initial }: { email: string;
         </div>
         <p className="hint">Times are in {timezone.replace("_", " ")}. Existing bookings stay as they are if you change your hours.</p>
         <label className="flex items-center gap-3">
-          <input type="checkbox" name="acceptingNew" defaultChecked={initial.acceptingNew} className="size-5 accent-[var(--color-teal)]" />
+          <input type="checkbox" name="acceptingNew" defaultChecked={initial.acceptingNew} className="size-5 shrink-0 accent-[var(--color-teal)]" />
           <span>
             <span className="font-medium">Accept new bookings</span>
             <span className="block text-ui text-ink-soft">Turn off to stop all bookings and leave the list. For leave, add days off above instead.</span>
@@ -90,11 +90,8 @@ export function DoctorProfileForm({ email, timezone, initial }: { email: string;
 
       <section className="panel space-y-5 p-6 sm:p-7">
         <h2 className="text-xl font-semibold">Profile</h2>
-        <Input label="Full name" name="name" defaultValue={initial.name} state={state} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Email" name="email" hint="Contact support to change your sign-in email">
-            <input id="email" className="field bg-paper text-ink-soft" value={email} readOnly />
-          </Field>
+          <Input label="Full name" name="name" defaultValue={initial.name} state={state} />
           <Input label="Phone" name="phone" type="tel" defaultValue={initial.phone} state={state} />
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
@@ -104,7 +101,7 @@ export function DoctorProfileForm({ email, timezone, initial }: { email: string;
             ))}
           </Select>
           <Input label="Years of experience" name="experienceYears" type="number" min={0} max={70} defaultValue={initial.experienceYears} state={state} />
-          <Input label="Consultation fee" name="consultationFee" type="number" min={0} defaultValue={initial.consultationFee} state={state} hint="Optional" />
+          <Input label="Consultation fee (₹)" name="consultationFee" type="number" min={0} defaultValue={initial.consultationFee} state={state} hint="Optional" />
         </div>
         <Field label="About you" name="bio" error={e.bio} hint="A sentence or two patients see when choosing a doctor">
           <textarea id="bio" name="bio" className="field" maxLength={800} defaultValue={initial.bio} />

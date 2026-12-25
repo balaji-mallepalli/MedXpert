@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { bookAppointment } from "@/app/actions/patient";
 import { FormAlert, SubmitButton, type ActionState } from "@/components/form";
+import { rupees } from "@/lib/constants";
 
 type Doctor = {
   id: string;
@@ -93,7 +94,11 @@ export function BookingForm({
                 <span className="block font-medium">Dr. {d.name}</span>
                 <span className="block text-ui text-ink-soft">
                   {d.specialization}, {d.experienceYears} {d.experienceYears === 1 ? "year" : "years"} experience
-                  {d.consultationFee != null ? `, fee ${d.consultationFee}` : ""}
+                  {d.consultationFee != null ? (
+                    <>
+                      , <span className="whitespace-nowrap">fee {rupees(d.consultationFee)}</span>
+                    </>
+                  ) : null}
                 </span>
                 {d.clinic ? <span className="mt-1 block text-ui">{d.clinic}</span> : null}
                 <span className="mt-1 block text-meta text-ink-faint">{d.hours}</span>

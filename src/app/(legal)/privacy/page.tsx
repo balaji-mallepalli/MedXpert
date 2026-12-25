@@ -77,8 +77,9 @@ export default function PrivacyPage() {
           <strong>Correct</strong> your details: on your Profile page, or ask us.
         </li>
         <li>
-          <strong>Delete your account</strong> and withdraw consent: Profile, then Delete my account. This removes your
-          account, health information and uploaded files.
+          <strong>Delete your account</strong> and withdraw consent: Profile, then Delete my account. If you&apos;re a
+          patient, this removes your account, health information and uploaded files. If you&apos;re a doctor, it removes your
+          contact, clinic and sign-in details, but not your patients&apos; records (see below).
         </li>
         <li>
           <strong>Nominate</strong> someone to exercise these rights if you die or can&apos;t act: email us.
@@ -93,6 +94,11 @@ export default function PrivacyPage() {
       <p>
         We keep your data while your account is open. When you delete your account we remove it, except anything we&apos;re
         legally required to keep, which we hold only for as long as that law requires.
+      </p>
+      <p>
+        Visits, prescriptions and reports belong to the patient&apos;s record. When a doctor deletes their account, these stay
+        with the patient, along with the doctor&apos;s name, specialization and registration details, so the patient can still
+        show who treated them. They&apos;re removed when the patient deletes their own account.
       </p>
 
       <h2>Age</h2>

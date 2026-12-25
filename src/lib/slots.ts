@@ -3,7 +3,7 @@ import { db } from "./db";
 import { clinicInstant, dateOnly, isDayOff, openSlots } from "./time";
 
 /** Patients can only find and book doctors an admin has approved and who are taking bookings. */
-export const BOOKABLE_DOCTOR = { acceptingNew: true, verification: "APPROVED" } as const;
+export const BOOKABLE_DOCTOR = { acceptingNew: true, verification: "APPROVED", closedAt: null } as const;
 
 export async function getOpenSlots(doctorId: string, dateISO: string) {
   const doctor = await db.doctor.findFirst({
